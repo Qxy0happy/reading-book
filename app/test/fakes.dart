@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:readingbook/ai/ai_gateway.dart';
+import 'package:readingbook/ai/ai_protocol.dart';
 import 'package:readingbook/data/ai/secret_store.dart';
 import 'package:readingbook/domain/models.dart';
 import 'package:readingbook/domain/repositories.dart';
@@ -172,5 +174,142 @@ class InMemorySecretStore implements SecretStore {
       throw const SecretStoreException('无法访问系统安全存储');
     }
     values.remove(key);
+  }
+}
+
+class FakeAiConfigRepository implements AiConfigRepository {
+  FakeAiConfigRepository({
+    this.active,
+    this.loadError,
+    List<AiConfig>? configs,
+  }) : configs = [...?configs];
+
+  ActiveAiConfig? active;
+  Object? loadError;
+  final List<AiConfig> configs;
+
+  @override
+  Future<ActiveAiConfig?> loadActive() async {
+    if (loadError != null) throw loadError!;
+    return active;
+  }
+
+  @override
+  Future<AiConfig?> getActiveConfig() async => active?.config;
+
+  @override
+  Stream<AiConfig?> watchActiveConfig() => Stream.value(active?.config);
+
+  @override
+  Stream<List<AiConfig>> watchConfigs() => Stream.value(List.unmodifiable(configs));
+
+  @override
+  Future<List<AiConfig>> listConfigs() async => List.unmodifiable(configs);
+
+  @override
+  Future<String?> readApiKey(String configId) async =>
+      active?.config.id == configId ? active?.apiKey : null;
+
+  @override
+  Future<AiConfig> saveConfig(AiConfigInput input) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final saved = AiConfig(
+      id: input.id ?? 'fake-${configs.length + 1}',
+      name: input.name,
+      baseUrl: input.baseUrl,
+      model: input.model,
+      thinkingEffort: input.thinkingEffort,
+      isActive: configs.isEmpty,
+      createdAt: now,
+      updatedAt: now,
+    );
+    configs
+      ..removeWhere((config) => config.id == saved.id)
+      ..add(saved);
+    return saved;
+  }
+
+  @override
+  Future<void> deleteConfig(String id) async {
+    configs.removeWhere((config) => config.id == id);
+    if (active?.config.id == id) active = null;
+  }
+
+  @override
+  Future<void> setActiveConfig(String id) async {
+    final index = configs.indexWhere((config) => config.id == id);
+    if (index < 0) return;
+    for (var cursor = 0; cursor < configs.length; cursor++) {
+      configs[cursor] = configs[cursor].copyWith(isActive: cursor == index);
+    }
+  }
+}
+
+class FakeGatewayRequest {
+  const FakeGatewayRequest({
+    required this.baseUrl,
+    required this.apiKey,
+    required this.model,
+    required this.thinkingEffort,
+    required this.query,
+    required this.sentence,
+    required this.paragraph,
+    required this.sentenceTranslation,
+  });
+
+  final String baseUrl;
+  final String apiKey;
+  final String model;
+  final ThinkingEffort thinkingEffort;
+  final String query;
+  final String sentence;
+  final String paragraph;
+  final String? sentenceTranslation;
+}
+
+class FakeAiGateway extends AiGateway {
+  FakeAiGateway();
+
+  AiException? error;
+  bool cancelled = false;
+  final List<FakeGatewayRequest> requests = [];
+  final List<StreamController<AiStreamEvent>> streams = [];
+
+  StreamController<AiStreamEvent> get lastStream => streams.last;
+
+  @override
+  Stream<AiStreamEvent> streamExplanation({
+    required String baseUrl,
+    required String apiKey,
+    required String model,
+    required ThinkingEffort thinkingEffort,
+    required String query,
+    required String sentence,
+    required String paragraph,
+    required String? sentenceTranslation,
+  }) {
+    requests.add(
+      FakeGatewayRequest(
+        baseUrl: baseUrl,
+        apiKey: apiKey,
+        model: model,
+        thinkingEffort: thinkingEffort,
+        query: query,
+        sentence: sentence,
+        paragraph: paragraph,
+        sentenceTranslation: sentenceTranslation,
+      ),
+    );
+    final failure = error;
+    if (failure != null) {
+      return Stream<AiStreamEvent>.error(failure);
+    }
+    final controller = StreamController<AiStreamEvent>(
+      onCancel: () {
+        cancelled = true;
+      },
+    );
+    streams.add(controller);
+    return controller.stream;
   }
 }

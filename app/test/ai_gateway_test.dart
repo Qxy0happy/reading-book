@@ -271,6 +271,267 @@ void main() {
       expect(clients.every((client) => client.closed), isTrue);
     });
   });
+
+  group('AiGateway.streamExplanation', () {
+    const sse = [
+      'data: {"model":"m1","choices":[{"delta":{"reasoning_content":"思考"}}]}\n\n',
+      'data: {"choices":[{"delta":{"content":"词条原形：account"}}]}\n\n',
+      'data: {"choices":[{"delta":{"content":" for\\n【本句语境释义】\\n解释"}}]}\n\n',
+      'data: [DONE]\n\n',
+    ];
+
+    Stream<AiStreamEvent> stream(
+      AiGateway gateway, {
+      String model = 'default-model',
+    }) => gateway.streamExplanation(
+      baseUrl: 'https://api.deepseek.com',
+      apiKey: 'sk-test',
+      model: model,
+      thinkingEffort: ThinkingEffort.low,
+      query: 'account for',
+      sentence: 'It accounts for the delay.',
+      paragraph: 'It accounts for the delay. It is clear.',
+      sentenceTranslation: '这解释了延误。',
+    );
+
+    test('发送流式请求并按推理、正文、完成顺序产生事件', () async {
+      late http.BaseRequest captured;
+      late String capturedBody;
+      final client = MockClient.streaming((request, bodyStream) async {
+        captured = request;
+        capturedBody = await bodyStream.bytesToString();
+        return http.StreamedResponse(
+          Stream.fromIterable(sse.map(utf8.encode)),
+          200,
+          headers: {'content-type': 'text/event-stream'},
+        );
+      });
+      final gateway = AiGateway(clientFactory: () => client);
+
+      final events = await stream(gateway).toList();
+
+      expect(captured.method, 'POST');
+      expect(
+        captured.url.toString(),
+        'https://api.deepseek.com/chat/completions',
+      );
+      expect(captured.headers['authorization'], 'Bearer sk-test');
+      expect(captured.headers['accept'], 'text/event-stream');
+      final body = jsonDecode(capturedBody) as Map<String, dynamic>;
+      expect(body['stream'], isTrue);
+      expect(body['model'], 'default-model');
+      expect(body['reasoning_effort'], 'low');
+      final messages = body['messages'] as List;
+      expect((messages.first as Map)['role'], 'system');
+      expect((messages.last as Map)['content'], contains('查询词：account for'));
+
+      final reasoning = events.whereType<AiReasoningDelta>().toList();
+      expect(reasoning.map((event) => event.text).join(), '思考');
+
+      final content = events.whereType<AiContentDelta>().toList();
+      expect(content.map((event) => event.text).join(), contains('解释'));
+      expect(content.first.reasoningDuration, isNotNull);
+      expect(
+        content.skip(1).every((event) => event.reasoningDuration == null),
+        isTrue,
+      );
+
+      final completed = events.whereType<AiStreamCompleted>().single;
+      expect(completed.content, contains('【本句语境释义】'));
+      expect(completed.reasoning, '思考');
+      expect(completed.modelName, 'm1');
+      expect(completed.reasoningDuration, isNotNull);
+    });
+
+    test('跨 chunk 截断的 SSE 行也能正确拼接', () async {
+      final payload = sse.join();
+      final chunks = <List<int>>[];
+      for (var start = 0; start < payload.length; start += 7) {
+        final end = start + 7 > payload.length ? payload.length : start + 7;
+        chunks.add(utf8.encode(payload.substring(start, end)));
+      }
+      final client = MockClient.streaming(
+        (_, _) async => http.StreamedResponse(
+          Stream.fromIterable(chunks),
+          200,
+          headers: {'content-type': 'text/event-stream'},
+        ),
+      );
+
+      final events = await stream(AiGateway(clientFactory: () => client))
+          .toList();
+
+      expect(events.whereType<AiStreamCompleted>(), hasLength(1));
+      expect(
+        events.whereType<AiContentDelta>().map((event) => event.text).join(),
+        contains('解释'),
+      );
+    });
+
+    test('端点忽略 stream 返回普通 JSON 时兼容解析', () async {
+      final client = MockClient.streaming(
+        (_, _) async => http.StreamedResponse(
+          Stream.value(
+            utf8.encode(
+              jsonEncode({
+                'model': 'm-json',
+                'choices': [
+                  {
+                    'message': {
+                      'content': '词条原形：word\n【本句语境释义】\n释义',
+                      'reasoning_content': '先思考',
+                    },
+                  },
+                ],
+              }),
+            ),
+          ),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        ),
+      );
+
+      final events = await stream(
+        AiGateway(clientFactory: () => client),
+        model: 'configured',
+      ).toList();
+
+      expect(events.whereType<AiReasoningDelta>().single.text, '先思考');
+      final content = events.whereType<AiContentDelta>().single;
+      expect(content.text, contains('释义'));
+      expect(content.reasoningDuration, isNotNull);
+      final completed = events.whereType<AiStreamCompleted>().single;
+      expect(completed.modelName, 'm-json');
+      expect(completed.content, contains('释义'));
+    });
+
+    test('非 2xx 映射为 AiException 且只发一次错误', () async {
+      final client = MockClient.streaming(
+        (_, _) async => http.StreamedResponse(
+          Stream.value(
+            utf8.encode(
+              jsonEncode({
+                'error': {'message': 'Invalid key sk-test'},
+              }),
+            ),
+          ),
+          401,
+          headers: {'content-type': 'application/json'},
+        ),
+      );
+
+      await expectLater(
+        stream(AiGateway(clientFactory: () => client)),
+        emitsError(
+          isA<AiException>()
+              .having((error) => error.kind, 'kind', AiErrorKind.unauthorized)
+              .having((error) => error.message, 'message', contains('***')),
+        ),
+      );
+    });
+
+    test('SSE 格式错误映射为 format', () async {
+      final client = MockClient.streaming(
+        (_, _) async => http.StreamedResponse(
+          Stream.value(utf8.encode('data: {broken\n\n')),
+          200,
+          headers: {'content-type': 'text/event-stream'},
+        ),
+      );
+
+      await expectLater(
+        stream(AiGateway(clientFactory: () => client)),
+        emitsError(
+          isA<AiException>().having(
+            (error) => error.kind,
+            'kind',
+            AiErrorKind.format,
+          ),
+        ),
+      );
+    });
+
+    test('连接超时映射为 timeout', () async {
+      final pending = Completer<http.StreamedResponse>();
+      final client = MockClient.streaming((_, _) => pending.future);
+      final gateway = AiGateway(
+        clientFactory: () => client,
+        connectTimeout: const Duration(milliseconds: 20),
+      );
+
+      await expectLater(
+        stream(gateway),
+        emitsError(
+          isA<AiException>().having(
+            (error) => error.kind,
+            'kind',
+            AiErrorKind.timeout,
+          ),
+        ),
+      );
+    });
+
+    test('流空闲超时映射为 timeout', () async {
+      final body = StreamController<List<int>>();
+      addTearDown(body.close);
+      final client = MockClient.streaming(
+        (_, _) async => http.StreamedResponse(
+          body.stream,
+          200,
+          headers: {'content-type': 'text/event-stream'},
+        ),
+      );
+      body.add(
+        utf8.encode('data: {"choices":[{"delta":{"content":"a"}}]}\n\n'),
+      );
+      final gateway = AiGateway(
+        clientFactory: () => client,
+        connectTimeout: const Duration(seconds: 2),
+        idleTimeout: const Duration(milliseconds: 30),
+        totalTimeout: const Duration(seconds: 2),
+      );
+
+      await expectLater(
+        stream(gateway),
+        emitsInOrder([
+          isA<AiContentDelta>(),
+          emitsError(
+            isA<AiException>().having(
+              (error) => error.kind,
+              'kind',
+              AiErrorKind.timeout,
+            ),
+          ),
+        ]),
+      );
+    });
+
+    test('取消订阅时立即关闭 client', () async {
+      final body = StreamController<List<int>>();
+      addTearDown(body.close);
+      final client = _ClosingMockClient(
+        MockClient.streaming(
+          (_, _) async => http.StreamedResponse(
+            body.stream,
+            200,
+            headers: {'content-type': 'text/event-stream'},
+          ),
+        ),
+      );
+      final gateway = AiGateway(clientFactory: () => client);
+      body.add(
+        utf8.encode(
+          'data: {"choices":[{"delta":{"reasoning_content":"思考"}}]}\n\n',
+        ),
+      );
+
+      final first = await stream(gateway).first;
+      expect(first, isA<AiReasoningDelta>());
+      await Future<void>.delayed(Duration.zero);
+
+      expect(client.closed, isTrue);
+    });
+  });
 }
 
 class _ClosingMockClient extends http.BaseClient {

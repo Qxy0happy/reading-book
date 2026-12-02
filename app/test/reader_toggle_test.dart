@@ -89,6 +89,8 @@ Future<(FakeProgressRepository, SettingsController)> _pumpReader(
     progressRepository: progressRepository,
     settingsController: settingsController,
     contentVersion: 'test',
+    aiConfigRepository: FakeAiConfigRepository(),
+    aiGateway: FakeAiGateway(),
     dispose: () async {},
   );
 
@@ -164,7 +166,7 @@ void main() {
     expect(find.text('译文'), findsNWidgets(2));
   });
 
-  testWidgets('选中同句 1–5 词后点击「解释」打开弹层骨架', (tester) async {
+  testWidgets('选中同句 1–5 词后点击「解释」打开释义弹层', (tester) async {
     await _pumpReader(tester);
 
     final state = tester.state<EditableTextState>(
@@ -192,7 +194,8 @@ void main() {
       find.text('First English paragraph.', findRichText: true),
       findsAtLeastNWidgets(1),
     );
-    expect(find.text('本句语境释义'), findsOneWidget);
+    expect(find.text('尚未配置 API 方案或缺少 API Key'), findsOneWidget);
+    expect(find.text('本句语境释义'), findsNothing);
 
     await tester.tap(find.byTooltip('关闭'));
     await tester.pumpAndSettle();

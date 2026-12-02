@@ -286,10 +286,20 @@ void main() {
 
     gateway.lastStream.add(
       const AiContentDelta(
-        '词条原形：account for\n【本句语境释义】\n本句中',
+        '词条原形：account for\n',
         reasoningDuration: Duration(milliseconds: 3200),
       ),
     );
+    await tester.pump();
+
+    expect(
+      find.byKey(const ValueKey('explanation-reasoning-preview')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('已完成思考'), findsNothing);
+    expect(controller.reasoningExpanded, isTrue);
+
+    gateway.lastStream.add(const AiContentDelta('【本句语境释义】\n本句中'));
     await tester.pump();
 
     expect(find.textContaining('已完成思考 ·'), findsOneWidget);

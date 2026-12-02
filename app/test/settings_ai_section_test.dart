@@ -59,7 +59,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(ApiConfigScreen), findsOneWidget);
-    expect(find.byKey(const Key('api-config-save')), findsOneWidget);
+    expect(find.byKey(const Key('api-config-add')), findsOneWidget);
   });
 
   testWidgets('未提供 AI 仓库时隐藏 AI 释义区', (tester) async {

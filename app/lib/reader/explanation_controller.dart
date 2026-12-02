@@ -1,13 +1,298 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
+import '../ai/ai_gateway.dart';
+import '../ai/ai_protocol.dart';
+import '../ai/explanation_parser.dart';
+import '../data/ai/secret_store.dart';
+import '../domain/models.dart';
+import '../domain/repositories.dart';
+import '../shared/ids.dart';
 import 'text_selection.dart';
 
-/// Skeleton state holder for the explanation sheet.
+enum ExplanationPhase {
+  loading,
+  cacheHit,
+  streaming,
+  completed,
+  error,
+  unconfigured,
+  stale,
+}
+
+/// 释义弹层状态机。
 ///
-/// Ticket #5 extends this into the full loading/streaming/completed state
-/// machine and adds the AI configuration and gateway dependencies.
+/// 本票只实现实时生成路径；缓存、星标与重新生成由后续票据扩展。
 class ExplanationController extends ChangeNotifier {
-  ExplanationController({required this.query});
+  ExplanationController({
+    required this.query,
+    required this.aiConfigRepository,
+    required this.gateway,
+    required this.contentVersion,
+  });
 
   final TextSelectionInfo query;
+  final AiConfigRepository aiConfigRepository;
+  final AiGateway gateway;
+  final String contentVersion;
+
+  ExplanationPhase phase = ExplanationPhase.loading;
+  ParsedExplanation? partial;
+  Explanation? explanation;
+  String? errorMessage;
+  String? statusLabel;
+  String? modelName;
+  String reasoningText = '';
+  Duration? reasoningDuration;
+  bool reasoningExpanded = true;
+  bool isStreaming = false;
+  bool hasUsableConfig = false;
+
+  ActiveAiConfig? _active;
+  StreamSubscription<AiStreamEvent>? _subscription;
+  String _content = '';
+  bool _started = false;
+  bool _completed = false;
+  bool _disposed = false;
+
+  bool get hasReasoning => reasoningText.trim().isNotEmpty;
+
+  String get _fallbackLemma {
+    final normalized = query.normalizedText.trim();
+    return normalized.isEmpty ? query.selectedText : normalized;
+  }
+
+  /// 幂等：重复调用不会重新请求。
+  Future<void> start() async {
+    if (_disposed || _started) return;
+    _started = true;
+    _completed = false;
+    phase = ExplanationPhase.loading;
+    errorMessage = null;
+    statusLabel = null;
+    _notify();
+
+    final ActiveAiConfig? active;
+    try {
+      active = await aiConfigRepository.loadActive();
+    } on SecretStoreException catch (error) {
+      _setUnconfigured('无法访问系统安全存储：${error.message}');
+      return;
+    } catch (error) {
+      _setError('无法读取 API 方案：$error');
+      return;
+    }
+    if (_disposed) return;
+    if (active == null) {
+      _setUnconfigured();
+      return;
+    }
+
+    _active = active;
+    hasUsableConfig = true;
+    await _beginStream(active);
+  }
+
+  Future<void> retry() async {
+    if (_disposed) return;
+    await _cancelStream();
+    _started = false;
+    _completed = false;
+    reasoningText = '';
+    reasoningDuration = null;
+    reasoningExpanded = true;
+    partial = null;
+    explanation = null;
+    _content = '';
+    await start();
+  }
+
+  void toggleReasoning() {
+    if (_disposed || !hasReasoning) return;
+    reasoningExpanded = !reasoningExpanded;
+    _notify();
+  }
+
+  Future<void> _beginStream(ActiveAiConfig active) async {
+    _completed = false;
+    phase = ExplanationPhase.streaming;
+    statusLabel = '实时生成';
+    isStreaming = true;
+    errorMessage = null;
+    modelName = active.config.model;
+    partial = null;
+    explanation = null;
+    reasoningText = '';
+    reasoningDuration = null;
+    reasoningExpanded = true;
+    _content = '';
+    _notify();
+
+    try {
+      _subscription = gateway
+          .streamExplanation(
+            baseUrl: active.config.baseUrl,
+            apiKey: active.apiKey,
+            model: active.config.model,
+            thinkingEffort: active.config.thinkingEffort,
+            query: query.selectedText,
+            sentence: query.sentenceText,
+            paragraph: query.paragraphText,
+            sentenceTranslation: query.sentenceTranslation,
+          )
+          .listen(
+            _onEvent,
+            onError: _onStreamError,
+            onDone: _onStreamDone,
+            cancelOnError: true,
+          );
+    } catch (error) {
+      _setError(_messageFor(error));
+    }
+  }
+
+  void _onEvent(AiStreamEvent event) {
+    if (_disposed) return;
+    switch (event) {
+      case AiReasoningDelta(:final text):
+        if (text.isEmpty) return;
+        reasoningText += text;
+        _notify();
+      case AiContentDelta(:final text, :final reasoningDuration):
+        if (reasoningDuration != null) {
+          this.reasoningDuration = reasoningDuration;
+          reasoningExpanded = false;
+        }
+        _content += text;
+        partial = parseExplanationPartial(
+          _content,
+          fallbackLemma: _fallbackLemma,
+        );
+        _notify();
+      case AiStreamCompleted():
+        _complete(event);
+    }
+  }
+
+  void _complete(AiStreamCompleted event) {
+    if (_disposed || _completed) return;
+    _completed = true;
+    final content = event.content.isNotEmpty ? event.content : _content;
+    final reasoning = event.reasoning.isNotEmpty
+        ? event.reasoning
+        : reasoningText;
+    reasoningText = reasoning;
+    reasoningDuration = event.reasoningDuration;
+    modelName = event.modelName.isNotEmpty ? event.modelName : modelName;
+
+    final ParsedExplanation parsed;
+    try {
+      parsed = parseExplanation(content, fallbackLemma: _fallbackLemma);
+    } on FormatException catch (error) {
+      _setError('响应格式异常：${error.message.isEmpty ? '释义正文为空' : error.message}');
+      return;
+    }
+
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final config = _active?.config;
+    partial = parsed;
+    explanation = Explanation(
+      id: newId(),
+      passageKey: query.passageKey,
+      sentenceKey: query.sentenceKey,
+      paragraphKey: query.paragraphKey,
+      selectedText: query.selectedText,
+      normalizedText: query.normalizedText,
+      lemma: parsed.lemma,
+      contextMeaning: parsed.contextMeaning,
+      morphology: parsed.morphology,
+      usage: parsed.usage,
+      reasoning: reasoning.trim().isEmpty ? null : reasoning,
+      reasoningMs: reasoning.trim().isEmpty
+          ? null
+          : reasoningDuration?.inMilliseconds,
+      modelName: modelName ?? config?.model ?? '',
+      thinkingEffort: config?.thinkingEffort ?? ThinkingEffort.defaultEffort,
+      contentVersion: contentVersion,
+      createdAt: now,
+      updatedAt: now,
+    );
+    phase = ExplanationPhase.completed;
+    statusLabel = '实时生成';
+    isStreaming = false;
+    _cancelSubscription();
+    _notify();
+  }
+
+  void _onStreamError(Object error, StackTrace stackTrace) {
+    if (_disposed) return;
+    _setError(_messageFor(error));
+  }
+
+  void _onStreamDone() {
+    if (_disposed || _completed || phase != ExplanationPhase.streaming) return;
+    if (_content.trim().isEmpty) {
+      _setError('响应格式异常');
+      return;
+    }
+    _complete(
+      AiStreamCompleted(
+        content: _content,
+        reasoning: reasoningText,
+        modelName: modelName ?? '',
+        reasoningDuration: reasoningDuration ?? Duration.zero,
+      ),
+    );
+  }
+
+  String _messageFor(Object error) {
+    if (error is AiException) return error.userMessage;
+    return '请求失败：$error';
+  }
+
+  void _setUnconfigured([String? message]) {
+    if (_disposed) return;
+    phase = ExplanationPhase.unconfigured;
+    errorMessage = message;
+    statusLabel = null;
+    isStreaming = false;
+    hasUsableConfig = false;
+    _notify();
+  }
+
+  void _setError(String message) {
+    if (_disposed) return;
+    phase = ExplanationPhase.error;
+    errorMessage = message;
+    statusLabel = null;
+    isStreaming = false;
+    _cancelSubscription();
+    _notify();
+  }
+
+  void _cancelSubscription() {
+    final subscription = _subscription;
+    _subscription = null;
+    if (subscription != null) {
+      unawaited(subscription.cancel());
+    }
+  }
+
+  Future<void> _cancelStream() async {
+    final subscription = _subscription;
+    _subscription = null;
+    await subscription?.cancel();
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _cancelSubscription();
+    super.dispose();
+  }
 }

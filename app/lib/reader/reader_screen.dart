@@ -9,6 +9,7 @@ import 'reader_controller.dart';
 import 'text_selection.dart';
 import 'widgets/explanation_sheet.dart';
 import 'widgets/passage_reader.dart';
+import '../settings/api_config_screen.dart';
 import '../settings/settings_screen.dart';
 
 class ReaderScreen extends StatefulWidget {
@@ -52,15 +53,28 @@ class _ReaderScreenState extends State<ReaderScreen> {
   }
 
   void _openExplanation(TextSelectionInfo info) {
-    final controller = ExplanationController(query: info);
+    final controller = ExplanationController(
+      query: info,
+      aiConfigRepository: widget.dependencies.aiConfigRepository,
+      gateway: widget.dependencies.aiGateway,
+      contentVersion: widget.dependencies.contentVersion,
+    );
     unawaited(
       showExplanationSheet(
         context,
         controller: controller,
-        onOpenApiSettings: () {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(const SnackBar(content: Text('API 设置尚未接入')));
-        },
+        onOpenApiSettings: _openApiSettings,
+      ),
+    );
+  }
+
+  void _openApiSettings() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ApiConfigScreen(
+          repository: widget.dependencies.aiConfigRepository,
+          gateway: widget.dependencies.aiGateway,
+        ),
       ),
     );
   }

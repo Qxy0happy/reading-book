@@ -27,8 +27,8 @@ class AppDependencies {
     required this.contentVersion,
     required this.dispose,
     this.notice,
-    this.aiConfigRepository,
-    this.aiGateway,
+    required this.aiConfigRepository,
+    required this.aiGateway,
   });
 
   final ContentRepository contentRepository;
@@ -36,8 +36,8 @@ class AppDependencies {
   final SettingsController settingsController;
   final String contentVersion;
   final String? notice;
-  final AiConfigRepository? aiConfigRepository;
-  final AiGateway? aiGateway;
+  final AiConfigRepository aiConfigRepository;
+  final AiGateway aiGateway;
   final Future<void> Function() dispose;
 }
 

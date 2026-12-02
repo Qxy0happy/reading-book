@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+
 import '../domain/models.dart';
 
 const _maxServerMessageLength = 300;
@@ -42,6 +44,120 @@ Map<String, Object?> buildChatCompletionBody({
 }
 
 String buildTestConnectionPrompt() => '只回复 OK';
+
+String buildExplanationSystemPrompt() =>
+    '你是考研英语阅读理解的语境词汇释义助手。请遵守以下要求：\n'
+    '1. 全部使用中文回答。\n'
+    '2. 必须结合所给句子与句译文，只解释查询词在本句语境中的含义。\n'
+    '3. 不编造词根、词缀或词源；没有可靠依据时整节省略【构词方法】。\n'
+    '4. 不输出 IPA、音标、朗读建议、题目答案或额外客套话。\n'
+    '5. 严格按以下格式输出，首行为「词条原形：<词条原形>」：\n'
+    '词条原形：<词条原形>\n\n'
+    '【本句语境释义】\n<结合本句的释义>\n\n'
+    '【构词方法】\n<仅在可靠时输出>\n\n'
+    '【常用用法】\n<高频义项与 1–2 个常见搭配或短例句>';
+
+String buildExplanationUserPrompt({
+  required String query,
+  required String sentence,
+  required String paragraph,
+  required String? sentenceTranslation,
+}) {
+  final translation = sentenceTranslation?.trim();
+  return '查询词：$query\n'
+      '所在句：$sentence\n'
+      '所在段落：$paragraph\n'
+      '句译文：${translation == null || translation.isEmpty ? '（无）' : translation}\n'
+      '请解释查询词在本句语境中的含义。';
+}
+
+/// SSE/普通 JSON 响应中的一条增量。
+@immutable
+class ChatDelta {
+  const ChatDelta({
+    this.content,
+    this.reasoning,
+    this.model,
+    this.done = false,
+  });
+
+  final String? content;
+  final String? reasoning;
+  final String? model;
+  final bool done;
+}
+
+/// 解析一行 SSE 数据。
+///
+/// 空行、`:` 注释、非 `data:` 行返回 null；`data: [DONE]` 返回
+/// `done = true`；其余 `data:` 行必须是合法 JSON。
+ChatDelta? parseSseDataLine(String line) {
+  final trimmed = line.trim();
+  if (trimmed.isEmpty || trimmed.startsWith(':')) return null;
+  if (!trimmed.startsWith('data:')) return null;
+  final data = trimmed.substring('data:'.length).trim();
+  if (data.isEmpty) return null;
+  if (data == '[DONE]') return const ChatDelta(done: true);
+
+  final decoded = jsonDecode(data);
+  if (decoded is! Map) {
+    throw const FormatException('SSE data 不是 JSON 对象');
+  }
+  final model = decoded['model'] is String ? decoded['model'] as String : null;
+  final choices = decoded['choices'];
+  if (choices is! List || choices.isEmpty) {
+    return ChatDelta(model: model);
+  }
+  final first = choices.first;
+  if (first is! Map) {
+    throw const FormatException('SSE choices 结构无效');
+  }
+  final delta = first['delta'];
+  if (delta is! Map) {
+    return ChatDelta(model: model);
+  }
+  return ChatDelta(
+    content: _nonEmptyString(delta['content']),
+    reasoning:
+        _nonEmptyString(delta['reasoning_content']) ??
+        _nonEmptyString(delta['reasoning']),
+    model: model,
+  );
+}
+
+/// 解析忽略 `stream` 的普通 JSON chat completion 响应。
+ChatDelta parseJsonCompletion(String body) {
+  final decoded = jsonDecode(body);
+  if (decoded is! Map) {
+    throw const FormatException('响应不是 JSON 对象');
+  }
+  final model = decoded['model'] is String ? decoded['model'] as String : null;
+  final choices = decoded['choices'];
+  if (choices is! List || choices.isEmpty) {
+    throw const FormatException('响应缺少 choices');
+  }
+  final first = choices.first;
+  if (first is! Map) {
+    throw const FormatException('响应 choices 结构无效');
+  }
+  final message = first['message'];
+  if (message is! Map || message['content'] is! String) {
+    throw const FormatException('响应缺少 message.content');
+  }
+  return ChatDelta(
+    content: message['content'] as String,
+    reasoning:
+        _nonEmptyString(message['reasoning_content']) ??
+        _nonEmptyString(message['reasoning']),
+    model: model,
+    done: true,
+  );
+}
+
+String? _nonEmptyString(Object? value) {
+  if (value is! String) return null;
+  return value.isEmpty ? null : value;
+}
 
 /// 提取服务端错误消息：优先 `error.message`，其次顶层 `message`，
 /// 最后使用响应原文；结果截断到 300 字符。

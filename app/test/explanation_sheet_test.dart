@@ -1,10 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:readingbook/ai/ai_gateway.dart';
+import 'package:readingbook/ai/ai_protocol.dart';
 import 'package:readingbook/domain/models.dart';
 import 'package:readingbook/reader/explanation_controller.dart';
 import 'package:readingbook/reader/text_selection.dart';
 import 'package:readingbook/reader/widgets/explanation_sheet.dart';
 import 'package:readingbook/shared/theme.dart';
+
+import 'fakes.dart';
 
 const _sentence = 'Accounted for, the results were clear.';
 const _selected = 'Accounted for';
@@ -40,8 +44,34 @@ const _longQuery = TextSelectionInfo(
   paragraphText: _longSentence,
 );
 
+const _content =
+    '词条原形：account for\n\n'
+    '【本句语境释义】\n本句中表示“解释、说明”。\n\n'
+    '【常用用法】\naccount for the delay';
+
+const _reasoning = '先理解句子，再确定词义。';
+
+ActiveAiConfig _active() => ActiveAiConfig(
+  config: const AiConfig(
+    id: 'config-1',
+    name: 'DeepSeek',
+    baseUrl: 'https://api.deepseek.com',
+    model: 'deepseek-chat',
+    thinkingEffort: ThinkingEffort.low,
+    isActive: true,
+    createdAt: 1,
+    updatedAt: 1,
+  ),
+  apiKey: 'sk-secret',
+);
+
 class _TrackingController extends ExplanationController {
-  _TrackingController({super.query = _query});
+  _TrackingController({
+    required super.query,
+    required super.aiConfigRepository,
+    required super.gateway,
+    super.contentVersion = 'test',
+  });
 
   int disposeCount = 0;
 
@@ -54,8 +84,9 @@ class _TrackingController extends ExplanationController {
 
 Future<void> _pumpHost(
   WidgetTester tester,
-  ExplanationController controller,
-) async {
+  ExplanationController controller, {
+  VoidCallback? onOpenApiSettings,
+}) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.build(ReaderTheme.paper),
@@ -67,7 +98,7 @@ Future<void> _pumpHost(
                 showExplanationSheet(
                   context,
                   controller: controller,
-                  onOpenApiSettings: () {},
+                  onOpenApiSettings: onOpenApiSettings ?? () {},
                 );
               },
               child: const Text('打开'),
@@ -81,11 +112,23 @@ Future<void> _pumpHost(
 
 Future<void> _open(
   WidgetTester tester,
+  ExplanationController controller, {
+  VoidCallback? onOpenApiSettings,
+}) async {
+  await _pumpHost(tester, controller, onOpenApiSettings: onOpenApiSettings);
+  await tester.tap(find.text('打开'));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
+}
+
+Future<void> _openWithProgress(
+  WidgetTester tester,
   ExplanationController controller,
 ) async {
   await _pumpHost(tester, controller);
   await tester.tap(find.text('打开'));
-  await tester.pumpAndSettle();
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 350));
 }
 
 void _setWindow(WidgetTester tester, Size size) {
@@ -95,18 +138,216 @@ void _setWindow(WidgetTester tester, Size size) {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
+Future<void> _finish(
+  WidgetTester tester,
+  _TrackingController controller,
+  FakeAiGateway gateway, {
+  String content = _content,
+  String reasoning = _reasoning,
+  Duration duration = const Duration(milliseconds: 3200),
+}) async {
+  await tester.runAsync(() async {
+    await controller.start();
+    if (reasoning.isNotEmpty) {
+      gateway.lastStream.add(AiReasoningDelta(reasoning));
+    }
+    gateway.lastStream.add(
+      AiContentDelta(content, reasoningDuration: duration),
+    );
+    await pumpEventQueue();
+    gateway.lastStream.add(
+      AiStreamCompleted(
+        content: content,
+        reasoning: reasoning,
+        modelName: 'deepseek-chat',
+        reasoningDuration: duration,
+      ),
+    );
+    await pumpEventQueue();
+  });
+}
+
+_TrackingController _controller(
+  FakeAiConfigRepository repository,
+  FakeAiGateway gateway, {
+  TextSelectionInfo query = _query,
+}) => _TrackingController(
+  query: query,
+  aiConfigRepository: repository,
+  gateway: gateway,
+);
+
 void main() {
-  testWidgets('弹层显示查询词、原句与四个占位区', (tester) async {
+  late FakeAiConfigRepository repository;
+  late FakeAiGateway gateway;
+
+  setUp(() {
+    repository = FakeAiConfigRepository(active: _active());
+    gateway = FakeAiGateway();
+  });
+
+  testWidgets('完成后显示词条原形、原文标注、三节与页脚', (tester) async {
     _setWindow(tester, const Size(800, 600));
-    final controller = _TrackingController();
+    final controller = _controller(repository, gateway);
+    await _finish(tester, controller, gateway);
+    expect(controller.phase, ExplanationPhase.completed);
     await _open(tester, controller);
 
-    expect(find.text(_selected), findsOneWidget);
-    expect(find.text(_sentence, findRichText: true), findsAtLeastNWidgets(1));
-    expect(find.text('推理过程'), findsOneWidget);
+    expect(find.text('account for'), findsOneWidget);
+    expect(find.text('原文: Accounted for'), findsOneWidget);
     expect(find.text('本句语境释义'), findsOneWidget);
-    expect(find.text('构词方法'), findsOneWidget);
+    expect(find.textContaining('解释、说明'), findsOneWidget);
+    expect(find.text('构词方法'), findsNothing);
     expect(find.text('常用用法'), findsOneWidget);
+    expect(find.textContaining('account for the delay'), findsOneWidget);
+    expect(find.textContaining('IPA'), findsNothing);
+    expect(find.textContaining('deepseek-chat'), findsOneWidget);
+    expect(find.textContaining('实时生成'), findsOneWidget);
+    expect(find.byIcon(Icons.star_border), findsNothing);
+
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('正文出现后推理折叠为单行耗时条并可展开收起', (tester) async {
+    _setWindow(tester, const Size(800, 600));
+    final controller = _controller(repository, gateway);
+    await _finish(tester, controller, gateway);
+    await _open(tester, controller);
+
+    expect(find.text('已完成思考 · 3.2s'), findsOneWidget);
+    expect(find.text(_reasoning), findsNothing);
+
+    await tester.tap(
+      find.byKey(const ValueKey('explanation-reasoning-toggle')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(_reasoning), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey('explanation-reasoning-toggle')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(_reasoning), findsNothing);
+
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('流式中推理预览限高，正文开始后折叠并逐段出现', (tester) async {
+    _setWindow(tester, const Size(800, 600));
+    final controller = _controller(repository, gateway);
+    await tester.runAsync(() async {
+      await controller.start();
+      gateway.lastStream.add(const AiReasoningDelta('先理解句子。'));
+      await pumpEventQueue();
+    });
+
+    await _openWithProgress(tester, controller);
+
+    expect(
+      find.byKey(const ValueKey('explanation-reasoning-preview')),
+      findsOneWidget,
+    );
+    expect(find.text('已完成思考'), findsNothing);
+
+    gateway.lastStream.add(
+      const AiContentDelta(
+        '词条原形：account for\n【本句语境释义】\n本句中',
+        reasoningDuration: Duration(milliseconds: 3200),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('已完成思考 · 3.2s'), findsOneWidget);
+    expect(find.textContaining('本句中'), findsOneWidget);
+    expect(find.byKey(const ValueKey('explanation-morphology')), findsNothing);
+
+    gateway.lastStream.add(
+      const AiContentDelta('表示“解释”。\n【常用用法】\naccount for the delay'),
+    );
+    await tester.pump();
+    expect(find.textContaining('解释'), findsOneWidget);
+    expect(find.text('常用用法'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('未配置时显示配置引导且可跳转设置', (tester) async {
+    _setWindow(tester, const Size(800, 600));
+    repository.active = null;
+    final controller = _controller(repository, gateway);
+    var settingsOpened = 0;
+
+    await _open(tester, controller, onOpenApiSettings: () => settingsOpened++);
+
+    expect(find.text('尚未配置 API 方案或缺少 API Key'), findsOneWidget);
+    expect(find.text('配置 API 方案'), findsOneWidget);
+    expect(gateway.requests, isEmpty);
+
+    await tester.tap(find.text('配置 API 方案'));
+    await tester.pump();
+    expect(settingsOpened, 1);
+
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('错误状态显示原因、重试与检查设置', (tester) async {
+    _setWindow(tester, const Size(800, 600));
+    gateway.error = const AiException(
+      kind: AiErrorKind.unauthorized,
+      message: 'Invalid key',
+      statusCode: 401,
+    );
+    final controller = _controller(repository, gateway);
+    await tester.runAsync(() async {
+      await controller.start();
+      await pumpEventQueue();
+    });
+    var settingsOpened = 0;
+
+    await _open(tester, controller, onOpenApiSettings: () => settingsOpened++);
+
+    expect(find.text('API Key 无效或无权限'), findsOneWidget);
+    expect(find.text('重试'), findsOneWidget);
+    expect(find.text('检查 API 设置'), findsOneWidget);
+
+    await tester.tap(find.text('检查 API 设置'));
+    await tester.pump();
+    expect(settingsOpened, 1);
+
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('关闭流式弹层取消请求并只释放一次 controller', (tester) async {
+    _setWindow(tester, const Size(800, 600));
+    final controller = _controller(repository, gateway);
+    await tester.runAsync(() async {
+      await controller.start();
+      gateway.lastStream.add(const AiReasoningDelta('思考中'));
+      await pumpEventQueue();
+    });
+
+    await _openWithProgress(tester, controller);
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('explanation-sheet')), findsNothing);
+    expect(controller.disposeCount, 1);
+    expect(gateway.cancelled, isTrue);
+  });
+
+  testWidgets('打开弹层只启动一次流式请求', (tester) async {
+    _setWindow(tester, const Size(800, 600));
+    final controller = _controller(repository, gateway);
+    await controller.start();
+    await _openWithProgress(tester, controller);
+
+    expect(controller.phase, ExplanationPhase.streaming);
+    expect(gateway.requests, hasLength(1));
 
     await tester.tap(find.byTooltip('关闭'));
     await tester.pumpAndSettle();
@@ -114,9 +355,9 @@ void main() {
 
   testWidgets('弹层宽度为 88% 窗口且不超过 640', (tester) async {
     _setWindow(tester, const Size(800, 600));
-    final controller = _TrackingController();
-    await _open(tester, controller);
-
+    final first = _controller(repository, gateway);
+    await _finish(tester, first, gateway);
+    await _open(tester, first);
     final size = tester.getSize(
       find.byKey(const ValueKey('explanation-sheet')),
     );
@@ -126,12 +367,13 @@ void main() {
     await tester.pumpAndSettle();
 
     _setWindow(tester, const Size(500, 600));
-    final narrowController = _TrackingController();
-    await _open(tester, narrowController);
-    final narrowSize = tester.getSize(
+    final second = _controller(repository, gateway);
+    await _finish(tester, second, gateway);
+    await _open(tester, second);
+    final narrow = tester.getSize(
       find.byKey(const ValueKey('explanation-sheet')),
     );
-    expect(narrowSize.width, closeTo(440, 0.01));
+    expect(narrow.width, closeTo(440, 0.01));
 
     await tester.tap(find.byTooltip('关闭'));
     await tester.pumpAndSettle();
@@ -139,7 +381,9 @@ void main() {
 
   testWidgets('弹层高度不超过 75%，标题栏吸顶而正文内部滚动', (tester) async {
     _setWindow(tester, const Size(800, 400));
-    final controller = _TrackingController();
+    final longContent = '词条原形：account for\n\n【本句语境释义】\n${'本句中表示解释说明。' * 30}';
+    final controller = _controller(repository, gateway);
+    await _finish(tester, controller, gateway, content: longContent);
     await _open(tester, controller);
 
     final sheetSize = tester.getSize(
@@ -172,23 +416,15 @@ void main() {
     );
     expect(headerAfter, headerBefore);
     expect(quoteAfter.dy, lessThan(quoteBefore.dy));
-  });
-
-  testWidgets('右上角关闭弹层并只释放一次 controller', (tester) async {
-    _setWindow(tester, const Size(800, 600));
-    final controller = _TrackingController();
-    await _open(tester, controller);
 
     await tester.tap(find.byTooltip('关闭'));
     await tester.pumpAndSettle();
-
-    expect(find.byKey(const ValueKey('explanation-sheet')), findsNothing);
-    expect(controller.disposeCount, 1);
   });
 
-  testWidgets('点击遮罩关闭弹层并释放 controller', (tester) async {
+  testWidgets('遮罩与返回键关闭弹层并释放 controller', (tester) async {
     _setWindow(tester, const Size(800, 600));
-    final controller = _TrackingController();
+    final controller = _controller(repository, gateway);
+    await _finish(tester, controller, gateway);
     await _open(tester, controller);
 
     await tester.tapAt(const Offset(8, 8));
@@ -196,23 +432,20 @@ void main() {
 
     expect(find.byKey(const ValueKey('explanation-sheet')), findsNothing);
     expect(controller.disposeCount, 1);
-  });
 
-  testWidgets('返回键关闭弹层并释放 controller', (tester) async {
-    _setWindow(tester, const Size(800, 600));
-    final controller = _TrackingController();
-    await _open(tester, controller);
-
+    final backController = _controller(repository, gateway);
+    await _finish(tester, backController, gateway);
+    await _open(tester, backController);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey('explanation-sheet')), findsNothing);
-    expect(controller.disposeCount, 1);
+    expect(backController.disposeCount, 1);
   });
 
   testWidgets('长句原句引用条默认两行，点击后展开全文', (tester) async {
     _setWindow(tester, const Size(800, 600));
-    final controller = _TrackingController(query: _longQuery);
+    final controller = _controller(repository, gateway, query: _longQuery);
+    await _finish(tester, controller, gateway);
     await _open(tester, controller);
 
     final quote = find.byKey(const ValueKey('explanation-sentence-text'));

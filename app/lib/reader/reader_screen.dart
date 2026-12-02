@@ -29,6 +29,8 @@ class ReaderScreen extends StatefulWidget {
 class _ReaderScreenState extends State<ReaderScreen> {
   late final ReaderController _controller;
   late final Listenable _listenable;
+  StreamSubscription<List<VocabularyEntry>>? _vocabularySubscription;
+  List<VocabularyEntry> _vocabularyEntries = const [];
 
   @override
   void initState() {
@@ -43,11 +45,18 @@ class _ReaderScreenState extends State<ReaderScreen> {
       _controller,
       widget.dependencies.settingsController,
     ]);
+    _vocabularySubscription = widget.dependencies.vocabularyRepository
+        .watchAll()
+        .listen((entries) {
+          if (!mounted) return;
+          setState(() => _vocabularyEntries = entries);
+        });
     _controller.load();
   }
 
   @override
   void dispose() {
+    _vocabularySubscription?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -59,6 +68,32 @@ class _ReaderScreenState extends State<ReaderScreen> {
       gateway: widget.dependencies.aiGateway,
       contentVersion: widget.dependencies.contentVersion,
       cacheRepository: widget.dependencies.explanationCacheRepository,
+      vocabularyRepository: widget.dependencies.vocabularyRepository,
+    );
+    unawaited(
+      showExplanationSheet(
+        context,
+        controller: controller,
+        onOpenApiSettings: _openApiSettings,
+      ),
+    );
+  }
+
+  void _openVocabulary(VocabularyEntry entry) {
+    final info = _controller.selectionInfoForEntry(entry);
+    if (info == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('原文无法定位，请回到正文重新查询')));
+      return;
+    }
+    final controller = ExplanationController(
+      query: info,
+      aiConfigRepository: widget.dependencies.aiConfigRepository,
+      gateway: widget.dependencies.aiGateway,
+      contentVersion: widget.dependencies.contentVersion,
+      cacheRepository: widget.dependencies.explanationCacheRepository,
+      vocabularyRepository: widget.dependencies.vocabularyRepository,
+      cachedOnly: true,
     );
     unawaited(
       showExplanationSheet(
@@ -160,6 +195,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
         controller: _controller,
         settings: settings,
         onExplain: _openExplanation,
+        vocabularyEntries: _vocabularyEntries,
+        contentVersion: widget.dependencies.contentVersion,
+        onVocabularyTap: _openVocabulary,
       ),
     );
   }

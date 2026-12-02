@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models.dart';
@@ -11,11 +12,17 @@ class PassageReader extends StatelessWidget {
     required this.controller,
     required this.settings,
     required this.onExplain,
+    this.vocabularyEntries = const [],
+    this.contentVersion = '',
+    this.onVocabularyTap,
   });
 
   final ReaderController controller;
   final ReaderSettings settings;
   final ValueChanged<TextSelectionInfo> onExplain;
+  final List<VocabularyEntry> vocabularyEntries;
+  final String contentVersion;
+  final ValueChanged<VocabularyEntry>? onVocabularyTap;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +51,9 @@ class PassageReader extends StatelessWidget {
               onExplain: onExplain,
               onToggleTranslation: () =>
                   controller.toggleParagraph(paragraph.key),
+              vocabularyEntries: vocabularyEntries,
+              contentVersion: contentVersion,
+              onVocabularyTap: onVocabularyTap,
             ),
           ),
         if (content.options.isNotEmpty) ...[
@@ -146,7 +156,7 @@ class _PassageHeader extends StatelessWidget {
   }
 }
 
-class ParagraphBlock extends StatelessWidget {
+class ParagraphBlock extends StatefulWidget {
   const ParagraphBlock({
     super.key,
     required this.paragraph,
@@ -155,6 +165,9 @@ class ParagraphBlock extends StatelessWidget {
     required this.settings,
     required this.onExplain,
     required this.onToggleTranslation,
+    this.vocabularyEntries = const [],
+    this.contentVersion = '',
+    this.onVocabularyTap,
   });
 
   final Paragraph paragraph;
@@ -163,6 +176,137 @@ class ParagraphBlock extends StatelessWidget {
   final ReaderSettings settings;
   final ValueChanged<TextSelectionInfo> onExplain;
   final VoidCallback onToggleTranslation;
+  final List<VocabularyEntry> vocabularyEntries;
+  final String contentVersion;
+  final ValueChanged<VocabularyEntry>? onVocabularyTap;
+
+  @override
+  State<ParagraphBlock> createState() => _ParagraphBlockState();
+}
+
+class _UnderlineRange {
+  const _UnderlineRange({
+    required this.entry,
+    required this.start,
+    required this.end,
+  });
+
+  final VocabularyEntry entry;
+  final int start;
+  final int end;
+}
+
+class _ParagraphBlockState extends State<ParagraphBlock> {
+  static const double _underlineOpacity = 0.45;
+
+  final Map<String, TapGestureRecognizer> _recognizers = {};
+
+  @override
+  void didUpdateWidget(covariant ParagraphBlock oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.vocabularyEntries, widget.vocabularyEntries) ||
+        oldWidget.contentVersion != widget.contentVersion ||
+        oldWidget.paragraph.key != widget.paragraph.key ||
+        oldWidget.paragraph.textEn != widget.paragraph.textEn) {
+      _keepRecognizers(
+        _underlineRanges().map((range) => range.entry.id).toSet(),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final recognizer in _recognizers.values) {
+      recognizer.dispose();
+    }
+    _recognizers.clear();
+    super.dispose();
+  }
+
+  TapGestureRecognizer _recognizerFor(VocabularyEntry entry) {
+    final recognizer = _recognizers.putIfAbsent(
+      entry.id,
+      TapGestureRecognizer.new,
+    );
+    recognizer.onTap = () => widget.onVocabularyTap?.call(entry);
+    return recognizer;
+  }
+
+  void _keepRecognizers(Set<String> activeIds) {
+    final stale = _recognizers.keys
+        .where((id) => !activeIds.contains(id))
+        .toList(growable: false);
+    for (final id in stale) {
+      _recognizers.remove(id)?.dispose();
+    }
+  }
+
+  List<_UnderlineRange> _underlineRanges() {
+    final text = widget.paragraph.textEn;
+    final valid = <_UnderlineRange>[];
+    for (final entry in widget.vocabularyEntries) {
+      if (entry.paragraphKey != widget.paragraph.key) continue;
+      if (entry.status != VocabularyStatus.learning) continue;
+      if (entry.contentVersion != widget.contentVersion) continue;
+      if (entry.startOffset < 0 ||
+          entry.endOffset > text.length ||
+          entry.startOffset >= entry.endOffset) {
+        continue;
+      }
+      final occurrence = text.substring(entry.startOffset, entry.endOffset);
+      if (normalizeQuery(occurrence) != entry.normalizedText) continue;
+      valid.add(
+        _UnderlineRange(
+          entry: entry,
+          start: entry.startOffset,
+          end: entry.endOffset,
+        ),
+      );
+    }
+    valid.sort((a, b) => a.start.compareTo(b.start));
+    final selected = <_UnderlineRange>[];
+    var cursor = 0;
+    for (final range in valid) {
+      if (range.start < cursor) continue;
+      selected.add(range);
+      cursor = range.end;
+    }
+    return selected;
+  }
+
+  TextSpan _buildEnglishSpan(BuildContext context) {
+    final text = widget.paragraph.textEn;
+    final baseStyle = AppTheme.readerStyle(widget.settings);
+    final ranges = _underlineRanges();
+    if (ranges.isEmpty) {
+      return TextSpan(text: text, style: baseStyle);
+    }
+    final underlineColor = Theme.of(context).colorScheme.primary
+        .withValues(alpha: _underlineOpacity);
+    final children = <InlineSpan>[];
+    var cursor = 0;
+    for (final range in ranges) {
+      if (range.start > cursor) {
+        children.add(TextSpan(text: text.substring(cursor, range.start)));
+      }
+      children.add(
+        TextSpan(
+          text: text.substring(range.start, range.end),
+          style: TextStyle(
+            decoration: TextDecoration.underline,
+            decorationStyle: TextDecorationStyle.dashed,
+            decorationColor: underlineColor,
+          ),
+          recognizer: _recognizerFor(range.entry),
+        ),
+      );
+      cursor = range.end;
+    }
+    if (cursor < text.length) {
+      children.add(TextSpan(text: text.substring(cursor)));
+    }
+    return TextSpan(style: baseStyle, children: children);
+  }
 
   Widget _contextMenuBuilder(
     BuildContext context,
@@ -173,7 +317,7 @@ class ParagraphBlock extends StatelessWidget {
     );
     final selection = editableTextState.textEditingValue.selection;
     if (selection.isValid && !selection.isCollapsed) {
-      final info = selectionMapper.infoFor(
+      final info = widget.selectionMapper.infoFor(
         start: selection.start,
         end: selection.end,
       );
@@ -183,7 +327,7 @@ class ParagraphBlock extends StatelessWidget {
             label: '解释',
             onPressed: () {
               editableTextState.hideToolbar();
-              onExplain(info);
+              widget.onExplain(info);
             },
           ),
         );
@@ -199,6 +343,7 @@ class ParagraphBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final translationColor = theme.colorScheme.onSurfaceVariant;
+    final paragraph = widget.paragraph;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
       child: Column(
@@ -227,20 +372,17 @@ class ParagraphBlock extends StatelessWidget {
             const SizedBox(height: 4),
           ],
           SelectableText.rich(
-            TextSpan(
-              text: paragraph.textEn,
-              style: AppTheme.readerStyle(settings),
-            ),
+            _buildEnglishSpan(context),
             contextMenuBuilder: _contextMenuBuilder,
           ),
           AnimatedSize(
             duration: const Duration(milliseconds: 180),
             curve: Curves.easeOut,
-            child: expanded
+            child: widget.expanded
                 ? GestureDetector(
                     key: ValueKey('translation-area-${paragraph.key}'),
                     behavior: HitTestBehavior.opaque,
-                    onTap: onToggleTranslation,
+                    onTap: widget.onToggleTranslation,
                     child: Padding(
                       padding: const EdgeInsets.only(top: 14),
                       child: Column(
@@ -251,13 +393,13 @@ class ParagraphBlock extends StatelessWidget {
                           if (paragraph.hasTranslation)
                             Text(
                               paragraph.textZh!,
-                              style: AppTheme.translationStyle(settings)
+                              style: AppTheme.translationStyle(widget.settings)
                                   .copyWith(color: translationColor),
                             )
                           else
                             Text(
                               '暂无译文',
-                              style: AppTheme.translationStyle(settings)
+                              style: AppTheme.translationStyle(widget.settings)
                                   .copyWith(color: translationColor),
                             ),
                           if (paragraph.isMachine) ...[
@@ -279,8 +421,8 @@ class ParagraphBlock extends StatelessWidget {
             alignment: Alignment.centerRight,
             child: TextButton(
               key: ValueKey('translation-toggle-${paragraph.key}'),
-              onPressed: onToggleTranslation,
-              child: Text(expanded ? '收起译文' : '译文'),
+              onPressed: widget.onToggleTranslation,
+              child: Text(widget.expanded ? '收起译文' : '译文'),
             ),
           ),
         ],

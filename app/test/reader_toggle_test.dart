@@ -91,6 +91,7 @@ Future<(FakeProgressRepository, SettingsController)> _pumpReader(
     contentVersion: 'test',
     aiConfigRepository: FakeAiConfigRepository(),
     explanationCacheRepository: FakeExplanationCacheRepository(),
+    vocabularyRepository: FakeVocabularyRepository(),
     aiGateway: FakeAiGateway(),
     dispose: () async {},
   );

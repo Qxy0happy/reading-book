@@ -91,6 +91,16 @@ class ReaderController extends ChangeNotifier {
     int end,
   ) => selectionMappers[paragraphKey]?.infoFor(start: start, end: end);
 
+  TextSelectionInfo? selectionInfoForEntry(VocabularyEntry entry) {
+    final mapper = selectionMappers[entry.paragraphKey];
+    if (mapper == null) return null;
+    return mapper.infoForRange(
+          start: entry.startOffset,
+          end: entry.endOffset,
+        ) ??
+        mapper.infoForText(entry.selectedText);
+  }
+
   void toggleParagraph(String paragraphKey) {
     if (expandedParagraphKeys.contains(paragraphKey)) {
       expandedParagraphKeys.remove(paragraphKey);

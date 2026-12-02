@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:readingbook/data/ai/secret_store.dart';
 import 'package:readingbook/domain/models.dart';
 import 'package:readingbook/domain/repositories.dart';
 
@@ -131,5 +132,45 @@ class FakeProgressRepository implements ProgressRepository {
     await _progressController.close();
     await _bookmarkController.close();
     await _settingsController.close();
+  }
+}
+
+class InMemorySecretStore implements SecretStore {
+  InMemorySecretStore({
+    Map<String, String>? initial,
+    this.failWrites = false,
+    this.failReads = false,
+    this.failDeletes = false,
+    this.corruptWrites = false,
+  }) : values = {...?initial};
+
+  final Map<String, String> values;
+  bool failWrites;
+  bool failReads;
+  bool failDeletes;
+  bool corruptWrites;
+
+  @override
+  Future<void> write(String key, String value) async {
+    if (failWrites) {
+      throw const SecretStoreException('无法访问系统安全存储');
+    }
+    values[key] = corruptWrites ? 'corrupted-$value' : value;
+  }
+
+  @override
+  Future<String?> read(String key) async {
+    if (failReads) {
+      throw const SecretStoreException('无法访问系统安全存储');
+    }
+    return values[key];
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    if (failDeletes) {
+      throw const SecretStoreException('无法访问系统安全存储');
+    }
+    values.remove(key);
   }
 }

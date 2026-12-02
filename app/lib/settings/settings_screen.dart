@@ -1,12 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/models.dart';
+import '../domain/repositories.dart';
 import '../settings/settings_controller.dart';
+import 'api_config_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key, required this.controller});
+  const SettingsScreen({
+    super.key,
+    required this.controller,
+    this.aiConfigRepository,
+  });
 
   final SettingsController controller;
+  final AiConfigRepository? aiConfigRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -78,6 +85,39 @@ class SettingsScreen extends StatelessWidget {
                   settings.copyWith(showTranslations: value),
                 ),
               ),
+              if (aiConfigRepository != null) ...[
+                const SizedBox(height: 24),
+                _SectionLabel('AI 释义'),
+                const SizedBox(height: 4),
+                Text(
+                  '选中 1–5 个英文词后，查询词、所在段落与该句译文会发送到你配置的'
+                  ' API 端点，用于生成语境释义。API Key 仅保存在系统安全存储中，'
+                  '不写入阅读进度库。',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Card(
+                  margin: EdgeInsets.zero,
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      Icons.key_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
+                    title: const Text('API 方案'),
+                    subtitle: const Text('管理 Base URL、API Key 与模型'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            ApiConfigScreen(repository: aiConfigRepository!),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         );

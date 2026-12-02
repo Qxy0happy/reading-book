@@ -44,8 +44,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
   void _openSettings() {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) =>
-            SettingsScreen(controller: widget.dependencies.settingsController),
+        builder: (_) => SettingsScreen(
+          controller: widget.dependencies.settingsController,
+          aiConfigRepository: widget.dependencies.aiConfigRepository,
+        ),
       ),
     );
   }

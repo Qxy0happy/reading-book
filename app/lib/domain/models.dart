@@ -307,3 +307,256 @@ class ReaderSettings {
     librarySort: map['library_sort'] ?? defaults.librarySort,
   );
 }
+
+enum ThinkingEffort { defaultEffort, low, medium, high }
+
+extension ThinkingEffortWire on ThinkingEffort {
+  String get wireName => switch (this) {
+    ThinkingEffort.defaultEffort => 'default',
+    ThinkingEffort.low => 'low',
+    ThinkingEffort.medium => 'medium',
+    ThinkingEffort.high => 'high',
+  };
+
+  String? get reasoningEffort => switch (this) {
+    ThinkingEffort.defaultEffort => null,
+    ThinkingEffort.low => 'low',
+    ThinkingEffort.medium => 'medium',
+    ThinkingEffort.high => 'high',
+  };
+
+  static ThinkingEffort fromWire(String? value) => switch (value) {
+    'low' => ThinkingEffort.low,
+    'medium' => ThinkingEffort.medium,
+    'high' => ThinkingEffort.high,
+    _ => ThinkingEffort.defaultEffort,
+  };
+}
+
+@immutable
+class AiConfig {
+  const AiConfig({
+    required this.id,
+    required this.name,
+    required this.baseUrl,
+    required this.model,
+    required this.thinkingEffort,
+    required this.isActive,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String name;
+  final String baseUrl;
+  final String model;
+  final ThinkingEffort thinkingEffort;
+  final bool isActive;
+  final int createdAt;
+  final int updatedAt;
+
+  String get host => Uri.tryParse(baseUrl)?.host ?? baseUrl;
+
+  AiConfig copyWith({
+    String? id,
+    String? name,
+    String? baseUrl,
+    String? model,
+    ThinkingEffort? thinkingEffort,
+    bool? isActive,
+    int? createdAt,
+    int? updatedAt,
+  }) => AiConfig(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    baseUrl: baseUrl ?? this.baseUrl,
+    model: model ?? this.model,
+    thinkingEffort: thinkingEffort ?? this.thinkingEffort,
+    isActive: isActive ?? this.isActive,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+}
+
+@immutable
+class AiConfigInput {
+  const AiConfigInput({
+    this.id,
+    required this.name,
+    required this.baseUrl,
+    required this.model,
+    this.thinkingEffort = ThinkingEffort.defaultEffort,
+    this.apiKey,
+  });
+
+  final String? id;
+  final String name;
+  final String baseUrl;
+  final String model;
+  final ThinkingEffort thinkingEffort;
+  final String? apiKey;
+}
+
+@immutable
+class ActiveAiConfig {
+  const ActiveAiConfig({required this.config, required this.apiKey});
+
+  final AiConfig config;
+  final String apiKey;
+}
+
+enum VocabularyStatus { learning, mastered }
+
+extension VocabularyStatusWire on VocabularyStatus {
+  String get wireName => switch (this) {
+    VocabularyStatus.learning => 'learning',
+    VocabularyStatus.mastered => 'mastered',
+  };
+
+  static VocabularyStatus fromWire(String? value) => switch (value) {
+    'mastered' => VocabularyStatus.mastered,
+    _ => VocabularyStatus.learning,
+  };
+}
+
+@immutable
+class Explanation {
+  const Explanation({
+    required this.id,
+    required this.passageKey,
+    required this.sentenceKey,
+    required this.paragraphKey,
+    required this.selectedText,
+    required this.normalizedText,
+    required this.lemma,
+    required this.contextMeaning,
+    this.morphology,
+    this.usage,
+    this.reasoning,
+    this.reasoningMs,
+    required this.modelName,
+    required this.thinkingEffort,
+    required this.contentVersion,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String passageKey;
+  final String sentenceKey;
+  final String paragraphKey;
+  final String selectedText;
+  final String normalizedText;
+  final String lemma;
+  final String contextMeaning;
+  final String? morphology;
+  final String? usage;
+  final String? reasoning;
+  final int? reasoningMs;
+  final String modelName;
+  final ThinkingEffort thinkingEffort;
+  final String contentVersion;
+  final int createdAt;
+  final int updatedAt;
+
+  bool get hasMorphology => morphology?.trim().isNotEmpty ?? false;
+  bool get hasUsage => usage?.trim().isNotEmpty ?? false;
+  bool get hasReasoning => reasoning?.trim().isNotEmpty ?? false;
+
+  Explanation copyWith({
+    String? id,
+    String? passageKey,
+    String? sentenceKey,
+    String? paragraphKey,
+    String? selectedText,
+    String? normalizedText,
+    String? lemma,
+    String? contextMeaning,
+    String? morphology,
+    String? usage,
+    String? reasoning,
+    int? reasoningMs,
+    String? modelName,
+    ThinkingEffort? thinkingEffort,
+    String? contentVersion,
+    int? createdAt,
+    int? updatedAt,
+  }) => Explanation(
+    id: id ?? this.id,
+    passageKey: passageKey ?? this.passageKey,
+    sentenceKey: sentenceKey ?? this.sentenceKey,
+    paragraphKey: paragraphKey ?? this.paragraphKey,
+    selectedText: selectedText ?? this.selectedText,
+    normalizedText: normalizedText ?? this.normalizedText,
+    lemma: lemma ?? this.lemma,
+    contextMeaning: contextMeaning ?? this.contextMeaning,
+    morphology: morphology ?? this.morphology,
+    usage: usage ?? this.usage,
+    reasoning: reasoning ?? this.reasoning,
+    reasoningMs: reasoningMs ?? this.reasoningMs,
+    modelName: modelName ?? this.modelName,
+    thinkingEffort: thinkingEffort ?? this.thinkingEffort,
+    contentVersion: contentVersion ?? this.contentVersion,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+}
+
+@immutable
+class VocabularyEntry {
+  const VocabularyEntry({
+    required this.id,
+    required this.passageKey,
+    required this.sentenceKey,
+    required this.paragraphKey,
+    required this.selectedText,
+    required this.normalizedText,
+    required this.startOffset,
+    required this.endOffset,
+    required this.status,
+    required this.contentVersion,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String passageKey;
+  final String sentenceKey;
+  final String paragraphKey;
+  final String selectedText;
+  final String normalizedText;
+  final int startOffset;
+  final int endOffset;
+  final VocabularyStatus status;
+  final String contentVersion;
+  final int createdAt;
+  final int updatedAt;
+
+  VocabularyEntry copyWith({
+    String? id,
+    String? passageKey,
+    String? sentenceKey,
+    String? paragraphKey,
+    String? selectedText,
+    String? normalizedText,
+    int? startOffset,
+    int? endOffset,
+    VocabularyStatus? status,
+    String? contentVersion,
+    int? createdAt,
+    int? updatedAt,
+  }) => VocabularyEntry(
+    id: id ?? this.id,
+    passageKey: passageKey ?? this.passageKey,
+    sentenceKey: sentenceKey ?? this.sentenceKey,
+    paragraphKey: paragraphKey ?? this.paragraphKey,
+    selectedText: selectedText ?? this.selectedText,
+    normalizedText: normalizedText ?? this.normalizedText,
+    startOffset: startOffset ?? this.startOffset,
+    endOffset: endOffset ?? this.endOffset,
+    status: status ?? this.status,
+    contentVersion: contentVersion ?? this.contentVersion,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+}

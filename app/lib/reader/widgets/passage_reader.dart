@@ -3,16 +3,19 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/models.dart';
 import '../../shared/theme.dart';
 import '../reader_controller.dart';
+import '../text_selection.dart';
 
 class PassageReader extends StatelessWidget {
   const PassageReader({
     super.key,
     required this.controller,
     required this.settings,
+    required this.onExplain,
   });
 
   final ReaderController controller;
   final ReaderSettings settings;
+  final ValueChanged<TextSelectionInfo> onExplain;
 
   @override
   Widget build(BuildContext context) {
@@ -33,11 +36,14 @@ class PassageReader extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 8),
             child: ParagraphBlock(
               paragraph: paragraph,
+              selectionMapper: controller.selectionMappers[paragraph.key]!,
               expanded: controller.expandedParagraphKeys.contains(
                 paragraph.key,
               ),
               settings: settings,
-              onTap: () => controller.toggleParagraph(paragraph.key),
+              onExplain: onExplain,
+              onToggleTranslation: () =>
+                  controller.toggleParagraph(paragraph.key),
             ),
           ),
         if (content.options.isNotEmpty) ...[
@@ -144,56 +150,98 @@ class ParagraphBlock extends StatelessWidget {
   const ParagraphBlock({
     super.key,
     required this.paragraph,
+    required this.selectionMapper,
     required this.expanded,
     required this.settings,
-    required this.onTap,
+    required this.onExplain,
+    required this.onToggleTranslation,
   });
 
   final Paragraph paragraph;
+  final ParagraphSelectionMapper selectionMapper;
   final bool expanded;
   final ReaderSettings settings;
-  final VoidCallback onTap;
+  final ValueChanged<TextSelectionInfo> onExplain;
+  final VoidCallback onToggleTranslation;
+
+  Widget _contextMenuBuilder(
+    BuildContext context,
+    EditableTextState editableTextState,
+  ) {
+    final items = List<ContextMenuButtonItem>.of(
+      editableTextState.contextMenuButtonItems,
+    );
+    final selection = editableTextState.textEditingValue.selection;
+    if (selection.isValid && !selection.isCollapsed) {
+      final info = selectionMapper.infoFor(
+        start: selection.start,
+        end: selection.end,
+      );
+      if (info != null) {
+        items.add(
+          ContextMenuButtonItem(
+            label: '解释',
+            onPressed: () {
+              editableTextState.hideToolbar();
+              onExplain(info);
+            },
+          ),
+        );
+      }
+    }
+    return AdaptiveTextSelectionToolbar.buttonItems(
+      anchors: editableTextState.contextMenuAnchors,
+      buttonItems: items,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final translationColor = theme.colorScheme.onSurfaceVariant;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (paragraph.headingEn != null) ...[
-              Text(
-                paragraph.headingEn!,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (paragraph.headingEn != null) ...[
+            Text(
+              paragraph.headingEn!,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
               ),
-              const SizedBox(height: 6),
-            ],
-            if (paragraph.speaker != null || paragraph.label != null) ...[
-              Text(
-                [
-                  paragraph.speaker,
-                  paragraph.label,
-                ].whereType<String>().join(' · '),
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: theme.colorScheme.primary,
-                  fontWeight: FontWeight.w600,
-                ),
+            ),
+            const SizedBox(height: 6),
+          ],
+          if (paragraph.speaker != null || paragraph.label != null) ...[
+            Text(
+              [
+                paragraph.speaker,
+                paragraph.label,
+              ].whereType<String>().join(' · '),
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.primary,
+                fontWeight: FontWeight.w600,
               ),
-              const SizedBox(height: 4),
-            ],
-            Text(paragraph.textEn, style: AppTheme.readerStyle(settings)),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 180),
-              curve: Curves.easeOut,
-              child: expanded
-                  ? Padding(
+            ),
+            const SizedBox(height: 4),
+          ],
+          SelectableText.rich(
+            TextSpan(
+              text: paragraph.textEn,
+              style: AppTheme.readerStyle(settings),
+            ),
+            contextMenuBuilder: _contextMenuBuilder,
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            child: expanded
+                ? GestureDetector(
+                    key: ValueKey('translation-area-${paragraph.key}'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onToggleTranslation,
+                    child: Padding(
                       padding: const EdgeInsets.only(top: 14),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -223,11 +271,19 @@ class ParagraphBlock extends StatelessWidget {
                           ],
                         ],
                       ),
-                    )
-                  : const SizedBox.shrink(),
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              key: ValueKey('translation-toggle-${paragraph.key}'),
+              onPressed: onToggleTranslation,
+              child: Text(expanded ? '收起译文' : '译文'),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

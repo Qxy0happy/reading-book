@@ -1,8 +1,13 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../bootstrap.dart';
 import '../domain/models.dart';
+import 'explanation_controller.dart';
 import 'reader_controller.dart';
+import 'text_selection.dart';
+import 'widgets/explanation_sheet.dart';
 import 'widgets/passage_reader.dart';
 import '../settings/settings_screen.dart';
 
@@ -44,6 +49,20 @@ class _ReaderScreenState extends State<ReaderScreen> {
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  void _openExplanation(TextSelectionInfo info) {
+    final controller = ExplanationController(query: info);
+    unawaited(
+      showExplanationSheet(
+        context,
+        controller: controller,
+        onOpenApiSettings: () {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(const SnackBar(content: Text('API 设置尚未接入')));
+        },
+      ),
+    );
   }
 
   @override
@@ -121,7 +140,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
         _controller.updateCurrentParagraphFromKeys();
         return false;
       },
-      child: PassageReader(controller: _controller, settings: settings),
+      child: PassageReader(
+        controller: _controller,
+        settings: settings,
+        onExplain: _openExplanation,
+      ),
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../domain/models.dart';
 import '../domain/repositories.dart';
 import '../settings/settings_controller.dart';
+import 'text_selection.dart';
 
 class ReaderController extends ChangeNotifier {
   ReaderController({
@@ -21,6 +22,7 @@ class ReaderController extends ChangeNotifier {
 
   final Set<String> expandedParagraphKeys = {};
   final Map<String, GlobalKey> paragraphKeys = {};
+  final Map<String, ParagraphSelectionMapper> selectionMappers = {};
   final ScrollController scrollController = ScrollController();
 
   PassageContent? content;
@@ -46,6 +48,7 @@ class ReaderController extends ChangeNotifier {
       final bookmarks = await progressRepository.watchBookmarks().first;
       final progress = await progressRepository.watchProgress(passageKey).first;
       content = loaded;
+      selectionMappers.clear();
       bookmarkedParagraphKeys = bookmarks
           .map((bookmark) => bookmark.paragraphKey)
           .toSet();
@@ -54,6 +57,11 @@ class ReaderController extends ChangeNotifier {
           (loaded.paragraphs.isEmpty ? null : loaded.paragraphs.first.key);
       for (final paragraph in loaded.paragraphs) {
         paragraphKeys.putIfAbsent(paragraph.key, () => GlobalKey());
+        selectionMappers[paragraph.key] = ParagraphSelectionMapper.build(
+          passageKey: passageKey,
+          paragraph: paragraph,
+          sentences: loaded.sentencesFor(paragraph.key),
+        );
       }
       if (settingsController.settings.showTranslations) {
         expandedParagraphKeys.addAll(
@@ -76,6 +84,12 @@ class ReaderController extends ChangeNotifier {
     }
     _notify();
   }
+
+  TextSelectionInfo? selectionInfoFor(
+    String paragraphKey,
+    int start,
+    int end,
+  ) => selectionMappers[paragraphKey]?.infoFor(start: start, end: end);
 
   void toggleParagraph(String paragraphKey) {
     if (expandedParagraphKeys.contains(paragraphKey)) {

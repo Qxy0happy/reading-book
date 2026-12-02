@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import 'ai/ai_gateway.dart';
 import 'data/ai/ai_config_repository_impl.dart';
 import 'data/ai/secret_store.dart';
 import 'data/content/content_database.dart';
@@ -27,6 +28,7 @@ class AppDependencies {
     required this.dispose,
     this.notice,
     this.aiConfigRepository,
+    this.aiGateway,
   });
 
   final ContentRepository contentRepository;
@@ -35,6 +37,7 @@ class AppDependencies {
   final String contentVersion;
   final String? notice;
   final AiConfigRepository? aiConfigRepository;
+  final AiGateway? aiGateway;
   final Future<void> Function() dispose;
 }
 
@@ -91,6 +94,7 @@ Future<AppDependencies> bootstrap({
     progressDb,
     FlutterSecureStorageSecretStore(),
   );
+  final aiGateway = AiGateway();
   final settingsController = SettingsController(progressRepo);
   await settingsController.load();
   final contentRepo = DriftContentRepository(contentDb);
@@ -103,6 +107,7 @@ Future<AppDependencies> bootstrap({
     contentVersion: contentVersion,
     notice: notice,
     aiConfigRepository: aiConfigRepository,
+    aiGateway: aiGateway,
     dispose: () async {
       settingsController.dispose();
       await progressRepo.close();

@@ -38,6 +38,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> openAddForm(WidgetTester tester) async {
+    await tester.ensureVisible(find.byKey(const Key('api-config-add')));
+    await tester.tap(find.byKey(const Key('api-config-add')));
+    await tester.pumpAndSettle();
+  }
+
   Future<void> fillForm(
     WidgetTester tester, {
     String name = 'DeepSeek',
@@ -60,9 +66,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('新增方案保存后 Key 掩码且清空输入', (tester) async {
+  testWidgets('新增方案保存后回到卡片列表且 Key 掩码不显示明文', (tester) async {
     await pumpScreen(tester);
-    await fillForm(tester);
+    await openAddForm(tester);
 
     final keyField = tester.widget<TextField>(
       find.descendant(
@@ -71,25 +77,26 @@ void main() {
       ),
     );
     expect(keyField.obscureText, isTrue);
+    expect(keyField.controller?.text, isEmpty);
 
+    await fillForm(tester);
     await tapSave(tester);
 
     final configs = await repository.listConfigs();
     expect(configs, hasLength(1));
     expect(configs.single.isActive, isTrue);
     expect(await repository.readApiKey(configs.single.id), 'sk-test');
-    final savedKeyField = tester.widget<TextField>(
-      find.descendant(
-        of: find.byKey(const Key('api-config-key')),
-        matching: find.byType(TextField),
-      ),
+    expect(
+      find.byKey(Key('api-config-card-${configs.single.id}')),
+      findsOneWidget,
     );
-    expect(savedKeyField.controller?.text, isEmpty);
+    expect(find.byKey(const Key('api-config-key')), findsNothing);
     expect(find.text('sk-test'), findsNothing);
   });
 
   testWidgets('空名称、非 HTTPS、空模型与新增空 Key 原位报错', (tester) async {
     await pumpScreen(tester);
+    await openAddForm(tester);
     await tapSave(tester);
 
     expect(find.text('配置名称不能为空'), findsOneWidget);
@@ -101,6 +108,7 @@ void main() {
 
   testWidgets('HTTP Base URL 无法保存', (tester) async {
     await pumpScreen(tester);
+    await openAddForm(tester);
     await fillForm(tester, baseUrl: 'http://api.deepseek.com');
     await tapSave(tester);
 
@@ -111,6 +119,7 @@ void main() {
   testWidgets('安全存储不可用时保存被阻止并提示原因', (tester) async {
     secrets.failWrites = true;
     await pumpScreen(tester);
+    await openAddForm(tester);
     await fillForm(tester);
     await tapSave(tester);
 
@@ -129,6 +138,9 @@ void main() {
       ),
     );
     await pumpScreen(tester);
+
+    await tester.tap(find.byKey(Key('api-config-edit-${saved.id}')));
+    await tester.pumpAndSettle();
 
     expect(
       tester
@@ -152,10 +164,11 @@ void main() {
     final configs = await repository.listConfigs();
     expect(configs.single.name, 'DeepSeek 2');
     expect(await repository.readApiKey(saved.id), 'sk-original');
+    expect(find.byKey(Key('api-config-card-name-${saved.id}')), findsOneWidget);
   });
 
-  testWidgets('删除方案后回到空表单', (tester) async {
-    await repository.saveConfig(
+  testWidgets('删除唯一方案后回到未配置状态', (tester) async {
+    final saved = await repository.saveConfig(
       const AiConfigInput(
         name: 'DeepSeek',
         baseUrl: 'https://api.deepseek.com',
@@ -165,25 +178,14 @@ void main() {
     );
     await pumpScreen(tester);
 
-    await tester.ensureVisible(find.byKey(const Key('api-config-delete')));
-    await tester.tap(find.byKey(const Key('api-config-delete')));
+    await tester.tap(find.byKey(Key('api-config-delete-${saved.id}')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('api-config-confirm-delete')));
     await tester.pumpAndSettle();
 
     expect(await repository.listConfigs(), isEmpty);
-    expect(find.byKey(const Key('api-config-delete')), findsNothing);
-    expect(
-      tester
-          .widget<TextField>(
-            find.descendant(
-              of: find.byKey(const Key('api-config-name')),
-              matching: find.byType(TextField),
-            ),
-          )
-          .controller
-          ?.text,
-      isEmpty,
-    );
+    expect(find.byKey(Key('api-config-card-${saved.id}')), findsNothing);
+    expect(find.byKey(const Key('api-config-empty')), findsOneWidget);
+    expect(find.byKey(const Key('api-config-add')), findsOneWidget);
   });
 }

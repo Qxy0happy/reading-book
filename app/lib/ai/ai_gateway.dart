@@ -232,6 +232,7 @@ class _StreamRunner {
   bool _closed = false;
   bool _completed = false;
   bool _contentStarted = false;
+  bool _sawDone = false;
 
   String _content = '';
   String _reasoning = '';
@@ -329,7 +330,13 @@ class _StreamRunner {
             cancelOnError: true,
           );
       await readDone.future;
-      if (!_closed) _finish();
+      if (!_closed) {
+        if (_sawDone) {
+          _finish();
+        } else {
+          _fail(const AiException(kind: AiErrorKind.format, message: '响应格式异常'));
+        }
+      }
     } on AiException catch (error) {
       _fail(error);
     } on TimeoutException catch (error) {
@@ -397,6 +404,7 @@ class _StreamRunner {
 
     _model = delta.model ?? _model;
     if (delta.done) {
+      _sawDone = true;
       _finish();
       return;
     }

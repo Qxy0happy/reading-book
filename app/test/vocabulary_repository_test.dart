@@ -52,9 +52,7 @@ void main() {
     await repository.save(saved);
 
     final found = await repository.find(
-      passageKey: saved.passageKey,
-      sentenceKey: saved.sentenceKey,
-      normalizedText: saved.normalizedText,
+      ExplanationKey.fromVocabularyEntry(saved),
     );
     expect(found, isNotNull);
     expect(found!.id, 'vocab-1');
@@ -112,9 +110,11 @@ void main() {
     );
 
     await repository.remove(
-      passageKey: '2024-A-T1',
-      sentenceKey: '2024-A-T1-P01-S01',
-      normalizedText: 'accounted for',
+      const ExplanationKey(
+        passageKey: '2024-A-T1',
+        sentenceKey: '2024-A-T1-P01-S01',
+        normalizedText: 'accounted for',
+      ),
     );
 
     final rows = await repository.listAll();
@@ -126,9 +126,11 @@ void main() {
     await repository.save(_entry(updatedAt: 1));
 
     await repository.setStatus(
-      passageKey: '2024-A-T1',
-      sentenceKey: '2024-A-T1-P01-S01',
-      normalizedText: 'accounted for',
+      key: const ExplanationKey(
+        passageKey: '2024-A-T1',
+        sentenceKey: '2024-A-T1-P01-S01',
+        normalizedText: 'accounted for',
+      ),
       status: VocabularyStatus.mastered,
     );
 
@@ -137,9 +139,11 @@ void main() {
     expect(mastered.updatedAt, greaterThan(1));
 
     await repository.setStatus(
-      passageKey: '2024-A-T1',
-      sentenceKey: '2024-A-T1-P01-S01',
-      normalizedText: 'accounted for',
+      key: const ExplanationKey(
+        passageKey: '2024-A-T1',
+        sentenceKey: '2024-A-T1-P01-S01',
+        normalizedText: 'accounted for',
+      ),
       status: VocabularyStatus.learning,
     );
     expect(
@@ -176,9 +180,11 @@ void main() {
       final secondDb = ProgressDatabase(NativeDatabase(file));
       try {
         final found = await DriftVocabularyRepository(secondDb).find(
-          passageKey: '2024-A-T1',
-          sentenceKey: '2024-A-T1-P01-S01',
-          normalizedText: 'accounted for',
+          const ExplanationKey(
+            passageKey: '2024-A-T1',
+            sentenceKey: '2024-A-T1-P01-S01',
+            normalizedText: 'accounted for',
+          ),
         );
         expect(found, isNotNull);
         expect(found!.selectedText, 'Accounted for');

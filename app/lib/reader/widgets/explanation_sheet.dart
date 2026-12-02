@@ -75,6 +75,8 @@ class _ExplanationSheetState extends State<ExplanationSheet> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _Header(controller: controller),
+                  if (_needsConfigAction(controller))
+                    _ConfigBanner(onOpenApiSettings: widget.onOpenApiSettings),
                   Flexible(
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
@@ -122,6 +124,52 @@ bool _showsFooter(ExplanationController controller) =>
       ExplanationPhase.stale => true,
       _ => false,
     };
+
+/// 已有缓存/生词但缺少可用方案时，给出可见的设置入口。
+bool _needsConfigAction(ExplanationController controller) =>
+    !controller.hasUsableConfig &&
+    (controller.phase == ExplanationPhase.cacheHit ||
+        controller.phase == ExplanationPhase.completed ||
+        controller.phase == ExplanationPhase.stale);
+
+class _ConfigBanner extends StatelessWidget {
+  const _ConfigBanner({required this.onOpenApiSettings});
+
+  final VoidCallback onOpenApiSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      key: const ValueKey('explanation-config-banner'),
+      padding: const EdgeInsets.fromLTRB(20, 4, 12, 4),
+      color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+      child: Row(
+        children: [
+          Icon(
+            Icons.key_off_outlined,
+            size: 16,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '没有可用的 API 方案或 Key',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          TextButton(
+            key: const ValueKey('explanation-config-action'),
+            onPressed: onOpenApiSettings,
+            child: const Text('配置 API 方案'),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class _Header extends StatelessWidget {
   const _Header({required this.controller});
@@ -444,19 +492,15 @@ class _StatusBody extends StatelessWidget {
       case ExplanationPhase.cacheHit:
         return _Sections(controller: controller);
       case ExplanationPhase.stale:
-        return _Stale(
-          controller: controller,
-          onOpenApiSettings: onOpenApiSettings,
-        );
+        return _Stale(controller: controller);
     }
   }
 }
 
 class _Stale extends StatelessWidget {
-  const _Stale({required this.controller, required this.onOpenApiSettings});
+  const _Stale({required this.controller});
 
   final ExplanationController controller;
-  final VoidCallback onOpenApiSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -493,11 +537,6 @@ class _Stale extends StatelessWidget {
                     : null,
                 child: const Text('重新生成'),
               ),
-              if (!controller.hasUsableConfig)
-                TextButton(
-                  onPressed: onOpenApiSettings,
-                  child: const Text('配置 API 方案'),
-                ),
             ],
           ),
         ],

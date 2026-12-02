@@ -17,6 +17,32 @@ void main() {
     expect(ThinkingEffortWire.fromWire(null), ThinkingEffort.defaultEffort);
   });
 
+  test('ExplanationKey 值相等并派生稳定 storageKey', () {
+    const left = ExplanationKey(
+      passageKey: '2024-A-T1',
+      sentenceKey: '2024-A-T1-P01-S01',
+      normalizedText: 'accounted for',
+    );
+    const right = ExplanationKey(
+      passageKey: '2024-A-T1',
+      sentenceKey: '2024-A-T1-P01-S01',
+      normalizedText: 'accounted for',
+    );
+    const different = ExplanationKey(
+      passageKey: '2024-A-T1',
+      sentenceKey: '2024-A-T1-P01-S02',
+      normalizedText: 'accounted for',
+    );
+
+    expect(left, right);
+    expect(left.hashCode, right.hashCode);
+    expect(left, isNot(different));
+    expect(
+      left.storageKey,
+      '2024-A-T1\u00002024-A-T1-P01-S01\u0000accounted for',
+    );
+  });
+
   test('AI 方案 host 与释义可选字段判定', () {
     const config = AiConfig(
       id: 'c1',

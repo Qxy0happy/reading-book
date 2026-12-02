@@ -44,7 +44,8 @@ class ExplanationController extends ChangeNotifier {
   /// 由生词本条目打开时传入；缓存缺失/过期时进入 stale，重新生成成功后同步条目。
   final VocabularyEntry? entry;
 
-  /// 由生词下划线点击打开时为 true：只查缓存，不自动发起请求。
+  /// 由生词下划线点击打开时为 true：打开时只查缓存，不自动发起请求；
+  /// 命中缓存后仍可手动重新生成。
   final bool cachedOnly;
 
   ExplanationPhase phase = ExplanationPhase.loading;
@@ -64,6 +65,7 @@ class ExplanationController extends ChangeNotifier {
   ActiveAiConfig? _active;
   Explanation? _previousExplanation;
   StreamSubscription<AiStreamEvent>? _subscription;
+  final Stopwatch _reasoningStopwatch = Stopwatch();
   String _content = '';
   bool _started = false;
   bool _completed = false;
@@ -71,21 +73,29 @@ class ExplanationController extends ChangeNotifier {
 
   bool get hasReasoning => reasoningText.trim().isNotEmpty;
 
-  /// 只有完整缓存可用且不在流式/提交星标期间才允许加入生词本。
-  bool get canStar =>
-      !_disposed &&
-      !isStreaming &&
-      !starBusy &&
-      vocabularyRepository != null &&
-      explanation != null &&
-      (phase == ExplanationPhase.cacheHit ||
-          phase == ExplanationPhase.completed);
+  /// 缓存与生词共用键：生词本条目优先使用条目自身的键。
+  ExplanationKey get _entryKey => entry == null
+      ? query.explanationKey
+      : ExplanationKey.fromVocabularyEntry(entry!);
 
-  /// 生词本 stale 时也允许重新生成；cachedOnly（下划线点击）始终不允许。
+  /// 完整缓存或 stale 生词已加入生词本时才允许星标；
+  /// stale 时只能移除，不能新增。
+  bool get canStar {
+    if (_disposed || isStreaming || starBusy || vocabularyRepository == null) {
+      return false;
+    }
+    if (phase == ExplanationPhase.stale) {
+      return entry != null && isStarred;
+    }
+    return explanation != null &&
+        (phase == ExplanationPhase.cacheHit ||
+            phase == ExplanationPhase.completed);
+  }
+
+  /// 缓存命中、完成与 stale 生词都允许手动重新生成；打开时不自动请求。
   bool get canRegenerate =>
       !_disposed &&
       !isStreaming &&
-      !cachedOnly &&
       hasUsableConfig &&
       _active != null &&
       query.sentenceKey.isNotEmpty &&
@@ -113,12 +123,13 @@ class ExplanationController extends ChangeNotifier {
     _previousExplanation = null;
     _notify();
 
+    await _refreshStarState();
+    if (_disposed) return;
+
     final cached = await _findCached();
     if (_disposed) return;
     if (cached != null && cached.contentVersion == contentVersion) {
       _applyCached(cached);
-      await _refreshStarState();
-      if (_disposed) return;
       _notify();
       // 只为判断能否重新生成而探测方案，不发起请求，也不影响缓存展示。
       await _probeConfig();
@@ -132,43 +143,32 @@ class ExplanationController extends ChangeNotifier {
       return;
     }
     if (cachedOnly) {
+      await _probeConfig();
+      if (_disposed) return;
       _setStale('缓存已失效');
       return;
     }
 
-    final ActiveAiConfig? active;
-    try {
-      active = await aiConfigRepository.loadActive();
-    } on SecretStoreException catch (error) {
-      _setUnconfigured('无法访问系统安全存储：${error.message}');
-      return;
-    } catch (error) {
-      _setError('无法读取 API 方案：$error');
-      return;
-    }
-    if (_disposed) return;
-    if (active == null) {
-      _setUnconfigured();
-      return;
-    }
-
-    _active = active;
-    hasUsableConfig = true;
+    final active = await _loadActiveForRequest();
+    if (_disposed || active == null) return;
     await _beginStream(active);
   }
 
+  /// 重试当前请求：不重新查缓存，直接向模型发起新请求。
   Future<void> retry() async {
     if (_disposed) return;
     await _cancelStream();
-    _started = false;
     _completed = false;
     reasoningText = '';
     reasoningDuration = null;
     reasoningExpanded = true;
     partial = null;
     explanation = null;
+    _previousExplanation = null;
     _content = '';
-    await start();
+    final active = await _loadActiveForRequest();
+    if (_disposed || active == null) return;
+    await _beginStream(active);
   }
 
   /// 重新生成：旧缓存保持不动，只有新结果完整解析并保存成功后才替换。
@@ -197,34 +197,29 @@ class ExplanationController extends ChangeNotifier {
   Future<void> toggleStar() async {
     if (!canStar) return;
     final repository = vocabularyRepository;
-    final explanation = this.explanation;
-    if (repository == null || explanation == null) return;
+    if (repository == null) return;
+    final key = _entryKey;
 
     starBusy = true;
     _notify();
     try {
-      final existing = await repository.find(
-        passageKey: query.passageKey,
-        sentenceKey: query.sentenceKey,
-        normalizedText: query.normalizedText,
-      );
-      if (_disposed) return;
-      if (existing != null) {
-        await repository.remove(
-          passageKey: query.passageKey,
-          sentenceKey: query.sentenceKey,
-          normalizedText: query.normalizedText,
-        );
+      if (isStarred) {
+        // stale 生词没有完整释义，仍可按条目键移出生词本。
+        await repository.remove(key);
+        if (_disposed) return;
+        isStarred = false;
       } else {
+        final explanation = this.explanation;
+        if (explanation == null) return;
         final now = DateTime.now().millisecondsSinceEpoch;
         await repository.save(
           VocabularyEntry(
             id: newId(),
-            passageKey: query.passageKey,
-            sentenceKey: query.sentenceKey,
+            passageKey: key.passageKey,
+            sentenceKey: key.sentenceKey,
             paragraphKey: query.paragraphKey,
             selectedText: query.selectedText,
-            normalizedText: query.normalizedText,
+            normalizedText: key.normalizedText,
             startOffset: query.startOffset,
             endOffset: query.endOffset,
             status: VocabularyStatus.learning,
@@ -233,9 +228,9 @@ class ExplanationController extends ChangeNotifier {
             updatedAt: now,
           ),
         );
+        if (_disposed) return;
+        isStarred = true;
       }
-      if (_disposed) return;
-      isStarred = existing == null;
     } catch (error) {
       debugPrint('更新生词失败：$error');
     } finally {
@@ -253,11 +248,7 @@ class ExplanationController extends ChangeNotifier {
       return;
     }
     try {
-      final existing = await repository.find(
-        passageKey: query.passageKey,
-        sentenceKey: query.sentenceKey,
-        normalizedText: query.normalizedText,
-      );
+      final existing = await repository.find(_entryKey);
       if (_disposed) return;
       isStarred = existing != null;
     } catch (error) {
@@ -269,11 +260,7 @@ class ExplanationController extends ChangeNotifier {
     final repository = cacheRepository;
     if (repository == null) return null;
     try {
-      return await repository.find(
-        passageKey: query.passageKey,
-        sentenceKey: query.sentenceKey,
-        normalizedText: query.normalizedText,
-      );
+      return await repository.find(_entryKey);
     } catch (error) {
       debugPrint('读取释义缓存失败，按未命中处理：$error');
       return null;
@@ -298,6 +285,27 @@ class ExplanationController extends ChangeNotifier {
     reasoningExpanded = false;
     isStreaming = false;
     errorMessage = null;
+  }
+
+  /// 读取并记录当前方案；失败时直接进入 unconfigured/error。
+  Future<ActiveAiConfig?> _loadActiveForRequest() async {
+    final ActiveAiConfig? active;
+    try {
+      active = await aiConfigRepository.loadActive();
+    } on SecretStoreException catch (error) {
+      if (_disposed) return null;
+      _setUnconfigured('无法访问系统安全存储：${error.message}');
+      return null;
+    } catch (error) {
+      if (_disposed) return null;
+      _setError('无法读取 API 方案：$error');
+      return null;
+    }
+    if (_disposed) return null;
+    _active = active;
+    hasUsableConfig = active != null;
+    if (active == null) _setUnconfigured();
+    return active;
   }
 
   Future<void> _probeConfig() async {
@@ -333,6 +341,9 @@ class ExplanationController extends ChangeNotifier {
     reasoningDuration = null;
     reasoningExpanded = true;
     _content = '';
+    _reasoningStopwatch
+      ..reset()
+      ..start();
     _notify();
 
     try {
@@ -365,20 +376,30 @@ class ExplanationController extends ChangeNotifier {
         if (text.isEmpty) return;
         reasoningText += text;
         _notify();
-      case AiContentDelta(:final text, :final reasoningDuration):
-        if (reasoningDuration != null) {
-          this.reasoningDuration = reasoningDuration;
-          reasoningExpanded = false;
-        }
+      case AiContentDelta(:final text):
+        if (text.isEmpty) return;
         _content += text;
-        partial = parseExplanationPartial(
+        final parsed = partial = parseExplanationPartial(
           _content,
           fallbackLemma: _fallbackLemma,
         );
+        // 首个非元数据正文出现时才折叠推理，耗时从请求开始计。
+        if (reasoningDuration == null && _hasBodyContent(parsed)) {
+          _reasoningStopwatch.stop();
+          reasoningDuration = _reasoningStopwatch.elapsed;
+          reasoningExpanded = false;
+        }
         _notify();
       case AiStreamCompleted():
         unawaited(_complete(event));
     }
+  }
+
+  bool _hasBodyContent(ParsedExplanation? parsed) {
+    if (parsed == null) return false;
+    return parsed.contextMeaning.trim().isNotEmpty ||
+        (parsed.morphology?.trim().isNotEmpty ?? false) ||
+        (parsed.usage?.trim().isNotEmpty ?? false);
   }
 
   Future<void> _complete(AiStreamCompleted event) async {
@@ -389,7 +410,7 @@ class ExplanationController extends ChangeNotifier {
         ? event.reasoning
         : reasoningText;
     reasoningText = reasoning;
-    reasoningDuration = event.reasoningDuration;
+    reasoningDuration ??= event.reasoningDuration;
     modelName = event.modelName.isNotEmpty ? event.modelName : modelName;
 
     final ParsedExplanation parsed;
@@ -402,13 +423,14 @@ class ExplanationController extends ChangeNotifier {
 
     final now = DateTime.now().millisecondsSinceEpoch;
     final config = _active?.config;
+    final key = _entryKey;
     final result = Explanation(
       id: newId(),
-      passageKey: query.passageKey,
-      sentenceKey: query.sentenceKey,
+      passageKey: key.passageKey,
+      sentenceKey: key.sentenceKey,
       paragraphKey: query.paragraphKey,
       selectedText: query.selectedText,
-      normalizedText: query.normalizedText,
+      normalizedText: key.normalizedText,
       lemma: parsed.lemma,
       contextMeaning: parsed.contextMeaning,
       morphology: parsed.morphology,

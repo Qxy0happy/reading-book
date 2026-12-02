@@ -96,7 +96,7 @@ Future<AppDependencies> bootstrap({
 
   final progressRepo = DriftProgressRepository(progressDb);
   await progressRepo.ensureDefaults();
-  final aiConfigRepository = AiConfigRepositoryImpl(
+  final aiConfigRepository = DriftAiConfigRepository(
     progressDb,
     FlutterSecureStorageSecretStore(),
   );

@@ -82,7 +82,7 @@ class SettingsScreen extends StatelessWidget {
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('打开篇目时显示译文'),
-                subtitle: const Text('仍可逐段点按收起'),
+                subtitle: const Text('仍可逐段切换译文'),
                 value: settings.showTranslations,
                 onChanged: (value) => controller.update(
                   settings.copyWith(showTranslations: value),

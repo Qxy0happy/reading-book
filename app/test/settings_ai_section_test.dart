@@ -13,13 +13,13 @@ import 'fakes.dart';
 
 void main() {
   late ProgressDatabase db;
-  late AiConfigRepositoryImpl repository;
+  late DriftAiConfigRepository repository;
   late FakeProgressRepository progressRepository;
   late SettingsController settingsController;
 
   setUp(() async {
     db = ProgressDatabase(NativeDatabase.memory());
-    repository = AiConfigRepositoryImpl(db, InMemorySecretStore());
+    repository = DriftAiConfigRepository(db, InMemorySecretStore());
     progressRepository = FakeProgressRepository();
     settingsController = SettingsController(progressRepository);
     await settingsController.load();

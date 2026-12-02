@@ -19,12 +19,12 @@ import 'fakes.dart';
 void main() {
   late ProgressDatabase db;
   late InMemorySecretStore secrets;
-  late AiConfigRepositoryImpl repository;
+  late DriftAiConfigRepository repository;
 
   setUp(() {
     db = ProgressDatabase(NativeDatabase.memory());
     secrets = InMemorySecretStore();
-    repository = AiConfigRepositoryImpl(db, secrets);
+    repository = DriftAiConfigRepository(db, secrets);
   });
 
   tearDown(() async {

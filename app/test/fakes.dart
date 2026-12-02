@@ -195,13 +195,6 @@ class FakeAiConfigRepository implements AiConfigRepository {
   Future<AiConfig?> getActiveConfig() async => active?.config;
 
   @override
-  Stream<AiConfig?> watchActiveConfig() => Stream.value(active?.config);
-
-  @override
-  Stream<List<AiConfig>> watchConfigs() =>
-      Stream.value(List.unmodifiable(configs));
-
-  @override
   Future<List<AiConfig>> listConfigs() async => List.unmodifiable(configs);
 
   @override
@@ -250,17 +243,9 @@ class FakeExplanationCacheRepository implements ExplanationCacheRepository {
   int saveCount = 0;
 
   @override
-  Future<Explanation?> find({
-    required String passageKey,
-    required String sentenceKey,
-    required String normalizedText,
-  }) async {
+  Future<Explanation?> find(ExplanationKey key) async {
     for (final entry in entries) {
-      if (entry.passageKey == passageKey &&
-          entry.sentenceKey == sentenceKey &&
-          entry.normalizedText == normalizedText) {
-        return entry;
-      }
+      if (ExplanationKey.fromExplanation(entry) == key) return entry;
     }
     return null;
   }
@@ -382,17 +367,9 @@ class FakeVocabularyRepository implements VocabularyRepository {
   Future<void>? saveGate;
 
   @override
-  Future<VocabularyEntry?> find({
-    required String passageKey,
-    required String sentenceKey,
-    required String normalizedText,
-  }) async {
+  Future<VocabularyEntry?> find(ExplanationKey key) async {
     for (final entry in entries) {
-      if (entry.passageKey == passageKey &&
-          entry.sentenceKey == sentenceKey &&
-          entry.normalizedText == normalizedText) {
-        return entry;
-      }
+      if (ExplanationKey.fromVocabularyEntry(entry) == key) return entry;
     }
     return null;
   }
@@ -432,34 +409,22 @@ class FakeVocabularyRepository implements VocabularyRepository {
   }
 
   @override
-  Future<void> remove({
-    required String passageKey,
-    required String sentenceKey,
-    required String normalizedText,
-  }) async {
+  Future<void> remove(ExplanationKey key) async {
     removeCount++;
     entries.removeWhere(
-      (entry) =>
-          entry.passageKey == passageKey &&
-          entry.sentenceKey == sentenceKey &&
-          entry.normalizedText == normalizedText,
+      (entry) => ExplanationKey.fromVocabularyEntry(entry) == key,
     );
     _emit();
   }
 
   @override
   Future<void> setStatus({
-    required String passageKey,
-    required String sentenceKey,
-    required String normalizedText,
+    required ExplanationKey key,
     required VocabularyStatus status,
   }) async {
     statusCount++;
     final index = entries.indexWhere(
-      (entry) =>
-          entry.passageKey == passageKey &&
-          entry.sentenceKey == sentenceKey &&
-          entry.normalizedText == normalizedText,
+      (entry) => ExplanationKey.fromVocabularyEntry(entry) == key,
     );
     if (index < 0) return;
     entries[index] = entries[index].copyWith(

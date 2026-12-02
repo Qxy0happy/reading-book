@@ -171,7 +171,7 @@ void main() {
         ),
       );
 
-      final aiRepository = AiConfigRepositoryImpl(db, InMemorySecretStore());
+      final aiRepository = DriftAiConfigRepository(db, InMemorySecretStore());
       final saved = await aiRepository.saveConfig(
         const AiConfigInput(
           name: 'DeepSeek',

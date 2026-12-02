@@ -79,6 +79,12 @@ uv run readingbook-validate
 
 也可以在 Actions 页面手动触发 Release workflow 并填写 tag。Linux 产物解压后运行 `bundle/readingbook`。
 
+## AI 语境释义（BYOK）
+
+阅读页选中 1–5 个英文词并点「解释」，应用会结合所在句与句译文生成中文语境释义，可加入生词本；同一篇目、同一句、同一标准化查询词再次打开直接复用释义缓存，生词在正文对应出现处显示浅色虚线下划线。生词本支持搜索、按篇目筛选与已掌握状态。
+
+API 方案可保存多套并随时切换（Base URL、API Key、模型、思考强度）。API Key 只写入系统安全存储（Android Keystore / Linux libsecret），不进入阅读进度库。生成释义时，查询词、所在句、所在段落与该句译文会发送到用户配置的端点；阅读内容本身仍完全离线。
+
 ## 技术栈
 
 - Flutter 3.50.1 / Dart 3.14

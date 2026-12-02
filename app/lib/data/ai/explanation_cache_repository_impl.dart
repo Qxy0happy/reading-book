@@ -10,16 +10,8 @@ class DriftExplanationCacheRepository implements ExplanationCacheRepository {
   final ProgressDatabase _db;
 
   @override
-  Future<Explanation?> find({
-    required String passageKey,
-    required String sentenceKey,
-    required String normalizedText,
-  }) async {
-    final row = await _byKey(
-      passageKey: passageKey,
-      sentenceKey: sentenceKey,
-      normalizedText: normalizedText,
-    ).getSingleOrNull();
+  Future<Explanation?> find(ExplanationKey key) async {
+    final row = await _byKey(key).getSingleOrNull();
     return row == null ? null : _map(row);
   }
 
@@ -35,11 +27,8 @@ class DriftExplanationCacheRepository implements ExplanationCacheRepository {
   @override
   Future<void> save(Explanation explanation) async {
     await _db.transaction(() async {
-      final existing = await _byKey(
-        passageKey: explanation.passageKey,
-        sentenceKey: explanation.sentenceKey,
-        normalizedText: explanation.normalizedText,
-      ).getSingleOrNull();
+      final existing = await _byKey(ExplanationKey.fromExplanation(explanation))
+          .getSingleOrNull();
       final now = DateTime.now().millisecondsSinceEpoch;
       final row = existing == null
           ? explanation.copyWith(updatedAt: now)
@@ -57,16 +46,12 @@ class DriftExplanationCacheRepository implements ExplanationCacheRepository {
     });
   }
 
-  Selectable<ExplanationCacheRow> _byKey({
-    required String passageKey,
-    required String sentenceKey,
-    required String normalizedText,
-  }) {
+  Selectable<ExplanationCacheRow> _byKey(ExplanationKey key) {
     return _db.select(_db.explanationCacheTable)..where(
       (table) =>
-          table.passageKey.equals(passageKey) &
-          table.sentenceKey.equals(sentenceKey) &
-          table.normalizedText.equals(normalizedText),
+          table.passageKey.equals(key.passageKey) &
+          table.sentenceKey.equals(key.sentenceKey) &
+          table.normalizedText.equals(key.normalizedText),
     );
   }
 

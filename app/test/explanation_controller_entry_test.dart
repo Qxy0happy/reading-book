@@ -141,6 +141,26 @@ void main() {
       controller.dispose();
     });
 
+    test('stale 生词显示实心星并可移出生词本', () async {
+      final entry = _entry();
+      await vocabularyRepository.save(entry);
+      final controller = create(entry: entry);
+      await controller.start();
+
+      expect(controller.phase, ExplanationPhase.stale);
+      expect(controller.explanation, isNull);
+      expect(controller.isStarred, isTrue);
+      expect(controller.canStar, isTrue);
+
+      await controller.toggleStar();
+
+      expect(controller.isStarred, isFalse);
+      expect(controller.canStar, isFalse);
+      expect(vocabularyRepository.entries, isEmpty);
+      expect(vocabularyRepository.removeCount, 1);
+      controller.dispose();
+    });
+
     test('没有可用方案时 stale 不可重新生成', () async {
       configRepository.active = null;
       final controller = create(entry: _entry());

@@ -61,11 +61,7 @@ void main() {
     final saved = _explanation();
     await repository.save(saved);
 
-    final found = await repository.find(
-      passageKey: saved.passageKey,
-      sentenceKey: saved.sentenceKey,
-      normalizedText: saved.normalizedText,
-    );
+    final found = await repository.find(ExplanationKey.fromExplanation(saved));
     expect(found, isNotNull);
     expect(found!.id, 'cache-1');
     expect(found.passageKey, saved.passageKey);
@@ -143,9 +139,11 @@ void main() {
       try {
         final secondRepository = DriftExplanationCacheRepository(secondDb);
         final found = await secondRepository.find(
-          passageKey: '2024-A-T1',
-          sentenceKey: '2024-A-T1-P01-S01',
-          normalizedText: 'accounted for',
+          const ExplanationKey(
+            passageKey: '2024-A-T1',
+            sentenceKey: '2024-A-T1-P01-S01',
+            normalizedText: 'accounted for',
+          ),
         );
         expect(found, isNotNull);
         expect(found!.contextMeaning, '本句中表示解释、说明。');

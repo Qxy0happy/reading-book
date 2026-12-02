@@ -198,7 +198,7 @@ void main() {
       expect(saved.modelName, 'deepseek-reasoner');
       expect(saved.contentVersion, '2024-v1');
       expect(saved.reasoning, _reasoning);
-      expect(saved.reasoningMs, 3200);
+      expect(saved.reasoningMs, controller.reasoningDuration!.inMilliseconds);
       expect(saved.thinkingEffort, ThinkingEffort.low);
     });
 
@@ -252,7 +252,7 @@ void main() {
       expect(saved.createdAt, 111);
       expect(saved.contextMeaning, contains('解释'));
       expect(saved.modelName, 'deepseek-reasoner');
-      expect(saved.reasoningMs, 3200);
+      expect(saved.reasoningMs, controller.reasoningDuration!.inMilliseconds);
       expect(cacheRepository.saveCount, 2);
     });
 
@@ -294,16 +294,49 @@ void main() {
       expect(cacheRepository.saveCount, 1);
     });
 
-    test('cachedOnly 时不允许重新生成', () async {
+    test('cachedOnly 打开不请求，缓存命中后可手动重新生成', () async {
       await cacheRepository.save(_cached());
       create(cachedOnly: true);
       await controller.start();
 
       expect(controller.phase, ExplanationPhase.cacheHit);
-      expect(controller.canRegenerate, isFalse);
+      expect(gateway.requests, isEmpty);
+      expect(controller.canRegenerate, isTrue);
 
       await controller.regenerate();
-      expect(gateway.requests, isEmpty);
+
+      expect(controller.phase, ExplanationPhase.streaming);
+      expect(gateway.requests, hasLength(1));
+    });
+
+    test('重新生成失败后重试直接请求模型，不再读取缓存', () async {
+      await cacheRepository.save(_cached());
+      create();
+      await controller.start();
+      expect(controller.phase, ExplanationPhase.cacheHit);
+
+      gateway.error = const AiException(
+        kind: AiErrorKind.rateLimited,
+        message: 'Rate limit',
+        statusCode: 429,
+      );
+      await controller.regenerate();
+      await pumpEventQueue();
+      expect(controller.phase, ExplanationPhase.error);
+      expect(gateway.requests, hasLength(1));
+
+      gateway.error = null;
+      await controller.retry();
+
+      expect(controller.phase, ExplanationPhase.streaming);
+      expect(controller.statusLabel, '实时生成');
+      expect(controller.statusLabel, isNot('缓存命中'));
+      expect(gateway.requests, hasLength(2));
+      expect(cacheRepository.entries.single.contextMeaning, '旧释义。');
+
+      await complete();
+      expect(controller.phase, ExplanationPhase.completed);
+      expect(cacheRepository.entries.single.contextMeaning, contains('解释'));
     });
   });
 }

@@ -647,16 +647,33 @@ class _ApiConfigFormPageState extends State<_ApiConfigFormPage> {
               validator: _validateName,
             ),
             const SizedBox(height: 16),
-            TextFormField(
-              key: const Key('api-config-base-url'),
-              controller: _baseUrlController,
-              keyboardType: TextInputType.url,
-              textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'Base URL',
-                hintText: 'https://api.deepseek.com',
-              ),
-              validator: _validateBaseUrl,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  key: const Key('api-config-base-url'),
+                  controller: _baseUrlController,
+                  keyboardType: TextInputType.url,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'Base URL',
+                    hintText: 'https://api.deepseek.com',
+                  ),
+                  validator: _validateBaseUrl,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '示例：\n'
+                  'DeepSeek：https://api.deepseek.com\n'
+                  'OpenAI：https://api.openai.com/v1\n'
+                  'Gemini 兼容：'
+                  'https://generativelanguage.googleapis.com/v1beta/openai',
+                  key: const Key('api-config-base-url-examples'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             TextFormField(

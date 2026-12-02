@@ -284,6 +284,43 @@ void main() {
       expect(fallbackInfo!.selectedText, 'English');
       expect(fallbackInfo.startOffset, 6);
     });
+
+    test('偏移失效时按句键回退，不会取到前一句的同词', () async {
+      final localProgress = FakeProgressRepository();
+      final localSettings = SettingsController(localProgress);
+      await localSettings.load();
+      final local = ReaderController(
+        contentRepository: FakeContentRepository(_twoSentenceContent()),
+        progressRepository: localProgress,
+        settingsController: localSettings,
+        passageKey: _passageKey,
+      );
+      await local.load();
+
+      final entry = VocabularyEntry(
+        id: 'vocab-second-sentence',
+        passageKey: _passageKey,
+        sentenceKey: '$_passageKey-P01-S02',
+        paragraphKey: '$_passageKey-P01',
+        selectedText: 'sentence',
+        normalizedText: 'sentence',
+        startOffset: 0,
+        endOffset: 2,
+        status: VocabularyStatus.learning,
+        contentVersion: 'test',
+        createdAt: 1,
+        updatedAt: 1,
+      );
+
+      final info = local.selectionInfoForEntry(entry);
+      expect(info, isNotNull);
+      expect(info!.sentenceKey, '$_passageKey-P01-S02');
+      expect(info.startOffset, _text.indexOf('sentence', _secondSentenceStart));
+
+      local.dispose();
+      localSettings.dispose();
+      await localProgress.dispose();
+    });
   });
 
   group('ReaderScreen 生词联动', () {
@@ -359,9 +396,11 @@ void main() {
       expect(_underlinedSpans(tester), hasLength(1));
 
       await vocabularyRepository.remove(
-        passageKey: _passageKey,
-        sentenceKey: '$_passageKey-P01-S01',
-        normalizedText: 'english',
+        ExplanationKey(
+          passageKey: _passageKey,
+          sentenceKey: '$_passageKey-P01-S01',
+          normalizedText: 'english',
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -375,18 +414,22 @@ void main() {
       expect(_underlinedSpans(tester), hasLength(1));
 
       await vocabularyRepository.setStatus(
-        passageKey: _passageKey,
-        sentenceKey: '$_passageKey-P01-S01',
-        normalizedText: 'english',
+        key: ExplanationKey(
+          passageKey: _passageKey,
+          sentenceKey: '$_passageKey-P01-S01',
+          normalizedText: 'english',
+        ),
         status: VocabularyStatus.mastered,
       );
       await tester.pumpAndSettle();
       expect(_underlinedSpans(tester), isEmpty);
 
       await vocabularyRepository.setStatus(
-        passageKey: _passageKey,
-        sentenceKey: '$_passageKey-P01-S01',
-        normalizedText: 'english',
+        key: ExplanationKey(
+          passageKey: _passageKey,
+          sentenceKey: '$_passageKey-P01-S01',
+          normalizedText: 'english',
+        ),
         status: VocabularyStatus.learning,
       );
       await tester.pumpAndSettle();
@@ -444,6 +487,57 @@ PassageContent _sampleContent() {
           ordinal: 1,
           textEn: 'First English paragraph.',
           textZh: '第一段译文。',
+          examNo: null,
+        ),
+      ],
+    },
+    gaps: [],
+    options: [],
+  );
+}
+
+PassageContent _twoSentenceContent() {
+  return const PassageContent(
+    passage: Passage(
+      key: _passageKey,
+      year: 2024,
+      part: 'A',
+      textNo: 1,
+      titleZh: '测试文章',
+      titleEn: 'A Test Article',
+      sourceNote: 'Test source',
+      wordCount: 8,
+      partBType: null,
+      displayOrder: 1,
+    ),
+    paragraphs: [
+      Paragraph(
+        key: '2024-A-T1-P01',
+        ordinal: 1,
+        label: null,
+        headingEn: null,
+        headingZh: null,
+        speaker: null,
+        textEn: _text,
+        textZh: '第一句。第二句。',
+        translationSource: 'source',
+        translationStatus: 'source',
+      ),
+    ],
+    sentencesByParagraph: {
+      '2024-A-T1-P01': [
+        Sentence(
+          key: '2024-A-T1-P01-S01',
+          ordinal: 1,
+          textEn: _firstSentence,
+          textZh: '第一句。',
+          examNo: null,
+        ),
+        Sentence(
+          key: '2024-A-T1-P01-S02',
+          ordinal: 2,
+          textEn: _secondSentence,
+          textZh: '第二句。',
           examNo: null,
         ),
       ],

@@ -12,12 +12,12 @@ import 'fakes.dart';
 void main() {
   late ProgressDatabase db;
   late InMemorySecretStore secrets;
-  late AiConfigRepositoryImpl repository;
+  late DriftAiConfigRepository repository;
 
   setUp(() {
     db = ProgressDatabase(NativeDatabase.memory());
     secrets = InMemorySecretStore();
-    repository = AiConfigRepositoryImpl(db, secrets);
+    repository = DriftAiConfigRepository(db, secrets);
   });
 
   tearDown(() async {
@@ -65,6 +65,24 @@ void main() {
     await tester.tap(find.byKey(const Key('api-config-save')));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('Base URL 下展示 DeepSeek、OpenAI 与 Gemini 兼容示例', (tester) async {
+    await pumpScreen(tester);
+    await openAddForm(tester);
+
+    final examples = tester.widget<Text>(
+      find.byKey(const Key('api-config-base-url-examples')),
+    );
+    expect(examples.data, contains('DeepSeek：https://api.deepseek.com'));
+    expect(examples.data, contains('OpenAI：https://api.openai.com/v1'));
+    expect(
+      examples.data,
+      contains(
+        'Gemini 兼容：'
+        'https://generativelanguage.googleapis.com/v1beta/openai',
+      ),
+    );
+  });
 
   testWidgets('新增方案保存后回到卡片列表且 Key 掩码不显示明文', (tester) async {
     await pumpScreen(tester);

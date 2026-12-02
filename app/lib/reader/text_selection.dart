@@ -63,6 +63,12 @@ class TextSelectionInfo {
   final String paragraphText;
 
   int get wordCount => countWords(selectedText);
+
+  ExplanationKey get explanationKey => ExplanationKey(
+    passageKey: passageKey,
+    sentenceKey: sentenceKey,
+    normalizedText: normalizedText,
+  );
 }
 
 class ParagraphSelectionMapper {
@@ -156,14 +162,17 @@ class ParagraphSelectionMapper {
     return null;
   }
 
-  TextSelectionInfo? infoForText(String text) {
+  TextSelectionInfo? infoForText(String text, {String? sentenceKey}) {
     if (!isMappable || text.isEmpty) return null;
     var from = 0;
     while (true) {
       final index = paragraphText.indexOf(text, from);
       if (index < 0) return null;
       final info = infoForRange(start: index, end: index + text.length);
-      if (info != null) return info;
+      if (info != null &&
+          (sentenceKey == null || info.sentenceKey == sentenceKey)) {
+        return info;
+      }
       from = index + 1;
     }
   }

@@ -33,12 +33,12 @@ void main() {
 
   late ProgressDatabase db;
   late InMemorySecretStore secrets;
-  late AiConfigRepositoryImpl repository;
+  late DriftAiConfigRepository repository;
 
   setUp(() {
     db = ProgressDatabase(NativeDatabase.memory());
     secrets = InMemorySecretStore();
-    repository = AiConfigRepositoryImpl(db, secrets);
+    repository = DriftAiConfigRepository(db, secrets);
   });
 
   tearDown(() async {
@@ -243,13 +243,13 @@ void main() {
     final file = File('${directory.path}/progress.sqlite');
     try {
       final firstDb = ProgressDatabase(NativeDatabase(file));
-      final firstRepository = AiConfigRepositoryImpl(firstDb, secrets);
+      final firstRepository = DriftAiConfigRepository(firstDb, secrets);
       final saved = await firstRepository.saveConfig(_input());
       await firstDb.close();
 
       final secondDb = ProgressDatabase(NativeDatabase(file));
       try {
-        final secondRepository = AiConfigRepositoryImpl(secondDb, secrets);
+        final secondRepository = DriftAiConfigRepository(secondDb, secrets);
         final active = await secondRepository.loadActive();
         expect(active?.config.id, saved.id);
         expect(active?.config.name, 'DeepSeek');

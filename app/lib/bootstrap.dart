@@ -5,6 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import 'ai/ai_gateway.dart';
+import 'data/ai/ai_config_repository_impl.dart';
+import 'data/ai/explanation_cache_repository_impl.dart';
+import 'data/ai/secret_store.dart';
+import 'data/ai/vocabulary_repository_impl.dart';
 import 'data/content/content_database.dart';
 import 'data/content/content_repository_impl.dart';
 import 'data/progress/progress_database.dart';
@@ -24,6 +29,10 @@ class AppDependencies {
     required this.contentVersion,
     required this.dispose,
     this.notice,
+    required this.aiConfigRepository,
+    required this.explanationCacheRepository,
+    required this.vocabularyRepository,
+    required this.aiGateway,
   });
 
   final ContentRepository contentRepository;
@@ -31,6 +40,10 @@ class AppDependencies {
   final SettingsController settingsController;
   final String contentVersion;
   final String? notice;
+  final AiConfigRepository aiConfigRepository;
+  final ExplanationCacheRepository explanationCacheRepository;
+  final VocabularyRepository vocabularyRepository;
+  final AiGateway aiGateway;
   final Future<void> Function() dispose;
 }
 
@@ -42,7 +55,10 @@ Future<AppDependencies> bootstrap({
   await support.create(recursive: true);
 
   final contentFile = File('${support.path}/content.sqlite');
-  final expectedVersion = await _prepareContent(contentFile, assetBundle ?? rootBundle);
+  final expectedVersion = await _prepareContent(
+    contentFile,
+    assetBundle ?? rootBundle,
+  );
   _validateContent(contentFile, expectedVersion: expectedVersion);
 
   final contentDb = ContentDatabase(
@@ -80,6 +96,15 @@ Future<AppDependencies> bootstrap({
 
   final progressRepo = DriftProgressRepository(progressDb);
   await progressRepo.ensureDefaults();
+  final aiConfigRepository = DriftAiConfigRepository(
+    progressDb,
+    FlutterSecureStorageSecretStore(),
+  );
+  final explanationCacheRepository = DriftExplanationCacheRepository(
+    progressDb,
+  );
+  final vocabularyRepository = DriftVocabularyRepository(progressDb);
+  final aiGateway = AiGateway();
   final settingsController = SettingsController(progressRepo);
   await settingsController.load();
   final contentRepo = DriftContentRepository(contentDb);
@@ -91,6 +116,10 @@ Future<AppDependencies> bootstrap({
     settingsController: settingsController,
     contentVersion: contentVersion,
     notice: notice,
+    aiConfigRepository: aiConfigRepository,
+    explanationCacheRepository: explanationCacheRepository,
+    vocabularyRepository: vocabularyRepository,
+    aiGateway: aiGateway,
     dispose: () async {
       settingsController.dispose();
       await progressRepo.close();

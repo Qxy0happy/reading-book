@@ -29,3 +29,46 @@ abstract interface class ProgressRepository {
 
   Future<void> saveSettings(ReaderSettings settings);
 }
+
+abstract interface class AiConfigRepository {
+  Future<List<AiConfig>> listConfigs();
+
+  Future<AiConfig?> getActiveConfig();
+
+  Future<ActiveAiConfig?> loadActive();
+
+  Future<AiConfig> saveConfig(AiConfigInput input);
+
+  Future<void> deleteConfig(String id);
+
+  Future<void> setActiveConfig(String id);
+
+  Future<String?> readApiKey(String configId);
+}
+
+abstract interface class ExplanationCacheRepository {
+  Future<Explanation?> find(ExplanationKey key);
+
+  Stream<List<Explanation>> watchAll();
+
+  Future<List<Explanation>> listAll();
+
+  Future<void> save(Explanation explanation);
+}
+
+abstract interface class VocabularyRepository {
+  Stream<List<VocabularyEntry>> watchAll();
+
+  Future<List<VocabularyEntry>> listAll();
+
+  Future<VocabularyEntry?> find(ExplanationKey key);
+
+  Future<void> save(VocabularyEntry entry);
+
+  Future<void> remove(ExplanationKey key);
+
+  Future<void> setStatus({
+    required ExplanationKey key,
+    required VocabularyStatus status,
+  });
+}

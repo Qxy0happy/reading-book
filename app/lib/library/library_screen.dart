@@ -5,6 +5,7 @@ import '../domain/models.dart';
 import '../reader/reader_screen.dart';
 import '../settings/settings_screen.dart';
 import '../shared/errors.dart';
+import '../vocabulary/vocabulary_screen.dart';
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key, required this.dependencies});
@@ -41,11 +42,22 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
   }
 
+  void _openVocabulary() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => VocabularyScreen(dependencies: widget.dependencies),
+      ),
+    );
+  }
+
   void _openSettings() {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) =>
-            SettingsScreen(controller: widget.dependencies.settingsController),
+        builder: (_) => SettingsScreen(
+          controller: widget.dependencies.settingsController,
+          aiConfigRepository: widget.dependencies.aiConfigRepository,
+          aiGateway: widget.dependencies.aiGateway,
+        ),
       ),
     );
   }
@@ -57,6 +69,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
       appBar: AppBar(
         title: const Text('阅读本'),
         actions: [
+          IconButton(
+            tooltip: '生词本',
+            icon: const Icon(Icons.menu_book_outlined),
+            onPressed: _openVocabulary,
+          ),
           IconButton(
             tooltip: '设置',
             icon: const Icon(Icons.tune),

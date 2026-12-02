@@ -1,9 +1,15 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../bootstrap.dart';
 import '../domain/models.dart';
+import 'explanation_controller.dart';
 import 'reader_controller.dart';
+import 'text_selection.dart';
+import 'widgets/explanation_sheet.dart';
 import 'widgets/passage_reader.dart';
+import '../settings/api_config_screen.dart';
 import '../settings/settings_screen.dart';
 
 class ReaderScreen extends StatefulWidget {
@@ -23,6 +29,8 @@ class ReaderScreen extends StatefulWidget {
 class _ReaderScreenState extends State<ReaderScreen> {
   late final ReaderController _controller;
   late final Listenable _listenable;
+  StreamSubscription<List<VocabularyEntry>>? _vocabularySubscription;
+  List<VocabularyEntry> _vocabularyEntries = const [];
 
   @override
   void initState() {
@@ -37,13 +45,74 @@ class _ReaderScreenState extends State<ReaderScreen> {
       _controller,
       widget.dependencies.settingsController,
     ]);
+    _vocabularySubscription = widget.dependencies.vocabularyRepository
+        .watchAll()
+        .listen((entries) {
+          if (!mounted) return;
+          setState(() => _vocabularyEntries = entries);
+        });
     _controller.load();
   }
 
   @override
   void dispose() {
+    _vocabularySubscription?.cancel();
     _controller.dispose();
     super.dispose();
+  }
+
+  void _openExplanation(TextSelectionInfo info) {
+    final controller = ExplanationController(
+      query: info,
+      aiConfigRepository: widget.dependencies.aiConfigRepository,
+      gateway: widget.dependencies.aiGateway,
+      contentVersion: widget.dependencies.contentVersion,
+      cacheRepository: widget.dependencies.explanationCacheRepository,
+      vocabularyRepository: widget.dependencies.vocabularyRepository,
+    );
+    unawaited(
+      showExplanationSheet(
+        context,
+        controller: controller,
+        onOpenApiSettings: _openApiSettings,
+      ),
+    );
+  }
+
+  void _openVocabulary(VocabularyEntry entry) {
+    final info = _controller.selectionInfoForEntry(entry);
+    if (info == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('原文无法定位，请回到正文重新查询')));
+      return;
+    }
+    final controller = ExplanationController(
+      query: info,
+      aiConfigRepository: widget.dependencies.aiConfigRepository,
+      gateway: widget.dependencies.aiGateway,
+      contentVersion: widget.dependencies.contentVersion,
+      cacheRepository: widget.dependencies.explanationCacheRepository,
+      vocabularyRepository: widget.dependencies.vocabularyRepository,
+      cachedOnly: true,
+    );
+    unawaited(
+      showExplanationSheet(
+        context,
+        controller: controller,
+        onOpenApiSettings: _openApiSettings,
+      ),
+    );
+  }
+
+  void _openApiSettings() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ApiConfigScreen(
+          repository: widget.dependencies.aiConfigRepository,
+          gateway: widget.dependencies.aiGateway,
+        ),
+      ),
+    );
   }
 
   @override
@@ -91,6 +160,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   MaterialPageRoute(
                     builder: (_) => SettingsScreen(
                       controller: widget.dependencies.settingsController,
+                      aiConfigRepository:
+                          widget.dependencies.aiConfigRepository,
+                      aiGateway: widget.dependencies.aiGateway,
                     ),
                   ),
                 ),
@@ -119,7 +191,14 @@ class _ReaderScreenState extends State<ReaderScreen> {
         _controller.updateCurrentParagraphFromKeys();
         return false;
       },
-      child: PassageReader(controller: _controller, settings: settings),
+      child: PassageReader(
+        controller: _controller,
+        settings: settings,
+        onExplain: _openExplanation,
+        vocabularyEntries: _vocabularyEntries,
+        contentVersion: widget.dependencies.contentVersion,
+        onVocabularyTap: _openVocabulary,
+      ),
     );
   }
 }

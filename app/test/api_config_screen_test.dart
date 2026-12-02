@@ -95,6 +95,7 @@ void main() {
       ),
     );
     expect(keyField.obscureText, isTrue);
+    expect(keyField.keyboardType, TextInputType.visiblePassword);
     expect(keyField.controller?.text, isEmpty);
 
     await fillForm(tester);

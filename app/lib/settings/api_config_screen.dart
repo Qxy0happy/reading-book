@@ -679,6 +679,9 @@ class _ApiConfigFormPageState extends State<_ApiConfigFormPage> {
             TextFormField(
               key: const Key('api-config-key'),
               controller: _keyController,
+              // 保持掩码，但使用 visible-password 输入类型，避免 Android
+              // 切到无粘贴/无建议的安全密码键盘。
+              keyboardType: TextInputType.visiblePassword,
               obscureText: true,
               autocorrect: false,
               enableSuggestions: false,

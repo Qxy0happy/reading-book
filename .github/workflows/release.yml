@@ -2,11 +2,11 @@ name: Release
 
 on:
   push:
-    tags: ['v*']
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag, for example v0.1.0'
+        description: "Release tag, for example v0.1.0"
         required: true
         type: string
 
@@ -16,20 +16,15 @@ permissions:
 jobs:
   android-arm64:
     runs-on: ubuntu-latest
-    env:
-      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: "21"
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.50.1'
+          flutter-version: "3.50.1"
           channel: stable
           cache: true
       - name: Install Android SDK packages
@@ -42,24 +37,19 @@ jobs:
           echo "Using $SDKMANAGER"
           yes | "$SDKMANAGER" --licenses > /dev/null || true
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
-      - name: Configure optional release signing
-        if: env.ANDROID_KEYSTORE_BASE64 != ''
+      - name: Verify committed release signing
         run: |
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > app/android/app/keystore.jks
-          cat > app/android/key.properties <<EOF
-          storeFile=keystore.jks
-          storePassword=$ANDROID_KEYSTORE_PASSWORD
-          keyAlias=$ANDROID_KEY_ALIAS
-          keyPassword=$ANDROID_KEY_PASSWORD
-          EOF
+          test -f app/android/key.properties
+          test -f app/android/app/readingbook-release.jks
       - name: Compute version
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            VERSION="${{ inputs.tag }}"
+            TAG="${{ inputs.tag }}"
           else
-            VERSION="${GITHUB_REF_NAME}"
+            TAG="${GITHUB_REF_NAME}"
           fi
-          echo "VERSION=${VERSION#v}" >> "$GITHUB_ENV"
+          echo "TAG=${TAG}" >> "$GITHUB_ENV"
+          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
       - name: Build arm64 APK
         working-directory: app
         run: |
@@ -67,10 +57,22 @@ jobs:
             --build-name="$VERSION" --build-number="${{ github.run_number }}"
       - name: Rename APK
         run: cp app/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk reading-book-android-arm64-v8a.apk
+      - name: Generate update manifest
+        run: |
+          AAPT2="$(find "$ANDROID_HOME/build-tools" -name aapt2 -type f | sort | tail -1)"
+          python3 scripts/make_update_manifest.py \
+            --apk reading-book-android-arm64-v8a.apk \
+            --aapt2 "$AAPT2" \
+            --tag "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --output update.json
+          jq -e '.schema == 1 and .versionCode > 0 and (.sha256 | length == 64)' update.json
       - uses: actions/upload-artifact@v4
         with:
           name: android-arm64
-          path: reading-book-android-arm64-v8a.apk
+          path: |
+            reading-book-android-arm64-v8a.apk
+            update.json
           if-no-files-found: error
 
   linux-amd64:
@@ -79,7 +81,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.50.1'
+          flutter-version: "3.50.1"
           channel: stable
           cache: true
       - name: Install Linux build dependencies
@@ -89,11 +91,12 @@ jobs:
       - name: Compute version
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            VERSION="${{ inputs.tag }}"
+            TAG="${{ inputs.tag }}"
           else
-            VERSION="${GITHUB_REF_NAME}"
+            TAG="${GITHUB_REF_NAME}"
           fi
-          echo "VERSION=${VERSION#v}" >> "$GITHUB_ENV"
+          echo "TAG=${TAG}" >> "$GITHUB_ENV"
+          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
       - name: Build Linux
         working-directory: app
         run: flutter build linux --release
@@ -133,7 +136,7 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --title "reading-book $TAG" \
             --generate-notes \
-            dist/*.apk dist/*.tar.gz dist/SHA256SUMS \
+            dist/*.apk dist/*.tar.gz dist/SHA256SUMS dist/update.json \
             || gh release upload "$TAG" \
               --repo "$GITHUB_REPOSITORY" \
-              dist/*.apk dist/*.tar.gz dist/SHA256SUMS --clobber
+              dist/*.apk dist/*.tar.gz dist/SHA256SUMS dist/update.json --clobber

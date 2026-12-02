@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -17,6 +18,11 @@ import 'data/progress/progress_repository_impl.dart';
 import 'domain/repositories.dart';
 import 'settings/settings_controller.dart';
 import 'shared/errors.dart';
+import 'update/installed_app_info.dart';
+import 'update/update_controller.dart';
+import 'update/update_installer.dart';
+import 'update/update_launcher.dart';
+import 'update/update_service.dart';
 
 const _contentAsset = 'assets/content.sqlite';
 const _contentSchemaVersion = 1;
@@ -33,6 +39,7 @@ class AppDependencies {
     required this.explanationCacheRepository,
     required this.vocabularyRepository,
     required this.aiGateway,
+    this.updateController,
   });
 
   final ContentRepository contentRepository;
@@ -44,6 +51,7 @@ class AppDependencies {
   final ExplanationCacheRepository explanationCacheRepository;
   final VocabularyRepository vocabularyRepository;
   final AiGateway aiGateway;
+  final UpdateController? updateController;
   final Future<void> Function() dispose;
 }
 
@@ -105,6 +113,13 @@ Future<AppDependencies> bootstrap({
   );
   final vocabularyRepository = DriftVocabularyRepository(progressDb);
   final aiGateway = AiGateway();
+  final updateController = UpdateController(
+    service: HttpUpdateService(http.Client()),
+    installer: MethodChannelUpdateInstaller(),
+    launcher: UrlUpdateLauncher(),
+    infoProvider: PackageInfoProvider(),
+  );
+  await updateController.initialize();
   final settingsController = SettingsController(progressRepo);
   await settingsController.load();
   final contentRepo = DriftContentRepository(contentDb);
@@ -120,8 +135,10 @@ Future<AppDependencies> bootstrap({
     explanationCacheRepository: explanationCacheRepository,
     vocabularyRepository: vocabularyRepository,
     aiGateway: aiGateway,
+    updateController: updateController,
     dispose: () async {
       settingsController.dispose();
+      updateController.dispose();
       await progressRepo.close();
       await contentRepo.close();
     },

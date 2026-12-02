@@ -52,7 +52,7 @@ Android 构建需要 JDK 21。Gradle 默认使用 `JAVA_HOME`；也可以在本�
 org.gradle.java.home=/path/to/jdk-21
 ```
 
-可选 release 签名：在 `app/android/key.properties` 中配置 `storeFile`、`storePassword`、`keyAlias`、`keyPassword`，并把 keystore 放到 `app/android/app/` 下。未配置时使用 debug 签名。
+Release 签名：`app/android/key.properties` 与 `app/android/app/readingbook-release.jks` 已提交到仓库，供 CI 与本机构建共用。该密钥是公开的，不是秘密（应用与更新机制本身开源，见 [ADR 0004](docs/adr/0004-android-app-update-and-public-release-key.md)）；请勿把它复用到其他应用或分支。未配置这两个文件时 Gradle 会回退到 debug 签名，但 Release workflow 会直接失败。
 
 ## 内容流水线
 
@@ -75,9 +75,18 @@ uv run readingbook-validate
 
 - `reading-book-android-arm64-v8a.apk`
 - `reading-book-linux-amd64-<version>.tar.gz`
+- `update.json`：Android 应用更新清单，App 从 `releases/latest/download/update.json` 读取
 - `SHA256SUMS`
 
 也可以在 Actions 页面手动触发 Release workflow 并填写 tag。Linux 产物解压后运行 `bundle/readingbook`。
+
+`update.json` 的 `versionCode` 由 CI 从构建出的 APK 读取；arm64 split 会在 build number 上自动加 2000（例如 CI run 6 → 2006），不能直接用 `github.run_number` 写清单。
+
+## 应用更新（Android）
+
+设置页「关于与更新」可手动检查并安装新版本。流程：读取 `update.json` → 比较 `versionCode` → 下载 APK → 校验 SHA-256、包名、版本与签名 → 调起系统安装器。只支持 Android arm64；Linux 不显示更新入口。
+
+**v0.2.0 → v0.3.0 的一次性迁移**：v0.2.0 的 APK 由 CI 临时 debug 证书签名，私钥已丢失；v0.3.0 改用仓库内的固定 release keystore。两者签名不同，Android 不允许覆盖安装，因此首次需要卸载旧版再安装 v0.3.0。卸载会清空阅读进度、生词与 API 配置；此后同一 keystore 的更新可原地覆盖并保留数据。
 
 ## AI 语境释义（BYOK）
 
@@ -89,6 +98,7 @@ API 方案可保存多套并随时切换（Base URL、API Key、模型、思考�
 
 - Flutter 3.50.1 / Dart 3.14
 - drift + sqlite3 + path_provider
+- package_info_plus + crypto + url_launcher（Android 应用更新）
 - Python 3.14 + uv + PyYAML
 - Source Serif 4 + Noto Serif SC（SIL Open Font License 1.1）
 

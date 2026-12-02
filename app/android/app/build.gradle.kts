@@ -50,8 +50,9 @@ android {
 
     buildTypes {
         release {
-            // CI uses android/key.properties + app/keystore.jks when secrets are
-            // configured; otherwise the debug key keeps local release builds working.
+            // The release keystore and key.properties are committed intentionally;
+            // see docs/adr/0004. The debug fallback only applies if a checkout
+            // removes the committed signing files.
             signingConfig = if (keystorePropertiesFile.exists()) {
                 signingConfigs.getByName("release")
             } else {

@@ -163,6 +163,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       aiConfigRepository:
                           widget.dependencies.aiConfigRepository,
                       aiGateway: widget.dependencies.aiGateway,
+                      updateController: widget.dependencies.updateController,
                     ),
                   ),
                 ),

@@ -370,3 +370,108 @@ class FakeAiGateway extends AiGateway {
     return controller.stream;
   }
 }
+
+class FakeVocabularyRepository implements VocabularyRepository {
+  final List<VocabularyEntry> entries = [];
+  final StreamController<List<VocabularyEntry>> _controller =
+      StreamController<List<VocabularyEntry>>.broadcast();
+
+  int saveCount = 0;
+  int removeCount = 0;
+  int statusCount = 0;
+  Future<void>? saveGate;
+
+  @override
+  Future<VocabularyEntry?> find({
+    required String passageKey,
+    required String sentenceKey,
+    required String normalizedText,
+  }) async {
+    for (final entry in entries) {
+      if (entry.passageKey == passageKey &&
+          entry.sentenceKey == sentenceKey &&
+          entry.normalizedText == normalizedText) {
+        return entry;
+      }
+    }
+    return null;
+  }
+
+  @override
+  Stream<List<VocabularyEntry>> watchAll() async* {
+    yield List.unmodifiable(entries);
+    yield* _controller.stream;
+  }
+
+  @override
+  Future<List<VocabularyEntry>> listAll() async => List.unmodifiable(entries);
+
+  @override
+  Future<void> save(VocabularyEntry entry) async {
+    saveCount++;
+    final gate = saveGate;
+    if (gate != null) await gate;
+    final index = entries.indexWhere(
+      (item) =>
+          item.passageKey == entry.passageKey &&
+          item.sentenceKey == entry.sentenceKey &&
+          item.normalizedText == entry.normalizedText,
+    );
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (index >= 0) {
+      final existing = entries[index];
+      entries[index] = entry.copyWith(
+        id: existing.id,
+        createdAt: existing.createdAt,
+        updatedAt: now,
+      );
+    } else {
+      entries.add(entry.copyWith(updatedAt: now));
+    }
+    _emit();
+  }
+
+  @override
+  Future<void> remove({
+    required String passageKey,
+    required String sentenceKey,
+    required String normalizedText,
+  }) async {
+    removeCount++;
+    entries.removeWhere(
+      (entry) =>
+          entry.passageKey == passageKey &&
+          entry.sentenceKey == sentenceKey &&
+          entry.normalizedText == normalizedText,
+    );
+    _emit();
+  }
+
+  @override
+  Future<void> setStatus({
+    required String passageKey,
+    required String sentenceKey,
+    required String normalizedText,
+    required VocabularyStatus status,
+  }) async {
+    statusCount++;
+    final index = entries.indexWhere(
+      (entry) =>
+          entry.passageKey == passageKey &&
+          entry.sentenceKey == sentenceKey &&
+          entry.normalizedText == normalizedText,
+    );
+    if (index < 0) return;
+    entries[index] = entries[index].copyWith(
+      status: status,
+      updatedAt: DateTime.now().millisecondsSinceEpoch,
+    );
+    _emit();
+  }
+
+  void _emit() => _controller.add(List.unmodifiable(entries));
+
+  Future<void> dispose() async {
+    await _controller.close();
+  }
+}

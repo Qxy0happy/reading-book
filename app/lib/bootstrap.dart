@@ -9,6 +9,7 @@ import 'ai/ai_gateway.dart';
 import 'data/ai/ai_config_repository_impl.dart';
 import 'data/ai/explanation_cache_repository_impl.dart';
 import 'data/ai/secret_store.dart';
+import 'data/ai/vocabulary_repository_impl.dart';
 import 'data/content/content_database.dart';
 import 'data/content/content_repository_impl.dart';
 import 'data/progress/progress_database.dart';
@@ -30,6 +31,7 @@ class AppDependencies {
     this.notice,
     required this.aiConfigRepository,
     required this.explanationCacheRepository,
+    required this.vocabularyRepository,
     required this.aiGateway,
   });
 
@@ -40,6 +42,7 @@ class AppDependencies {
   final String? notice;
   final AiConfigRepository aiConfigRepository;
   final ExplanationCacheRepository explanationCacheRepository;
+  final VocabularyRepository vocabularyRepository;
   final AiGateway aiGateway;
   final Future<void> Function() dispose;
 }
@@ -100,6 +103,7 @@ Future<AppDependencies> bootstrap({
   final explanationCacheRepository = DriftExplanationCacheRepository(
     progressDb,
   );
+  final vocabularyRepository = DriftVocabularyRepository(progressDb);
   final aiGateway = AiGateway();
   final settingsController = SettingsController(progressRepo);
   await settingsController.load();
@@ -114,6 +118,7 @@ Future<AppDependencies> bootstrap({
     notice: notice,
     aiConfigRepository: aiConfigRepository,
     explanationCacheRepository: explanationCacheRepository,
+    vocabularyRepository: vocabularyRepository,
     aiGateway: aiGateway,
     dispose: () async {
       settingsController.dispose();

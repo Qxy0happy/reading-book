@@ -174,6 +174,14 @@ class _Header extends StatelessWidget {
             ),
           ),
           IconButton(
+            key: const ValueKey('explanation-star'),
+            tooltip: controller.isStarred ? '移出生词本' : '加入生词本',
+            icon: Icon(controller.isStarred ? Icons.star : Icons.star_border),
+            onPressed: controller.canStar
+                ? () => controller.toggleStar()
+                : null,
+          ),
+          IconButton(
             key: const ValueKey('explanation-regenerate'),
             tooltip: '重新生成',
             icon: const Icon(Icons.refresh),

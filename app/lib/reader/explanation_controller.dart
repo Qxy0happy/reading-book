@@ -29,6 +29,7 @@ class ExplanationController extends ChangeNotifier {
     required this.gateway,
     required this.contentVersion,
     this.cacheRepository,
+    this.vocabularyRepository,
     this.cachedOnly = false,
   });
 
@@ -37,6 +38,7 @@ class ExplanationController extends ChangeNotifier {
   final AiGateway gateway;
   final String contentVersion;
   final ExplanationCacheRepository? cacheRepository;
+  final VocabularyRepository? vocabularyRepository;
 
   /// 由生词下划线点击打开时为 true：只查缓存，不自动发起请求。
   final bool cachedOnly;
@@ -52,6 +54,8 @@ class ExplanationController extends ChangeNotifier {
   bool reasoningExpanded = true;
   bool isStreaming = false;
   bool hasUsableConfig = false;
+  bool isStarred = false;
+  bool starBusy = false;
 
   ActiveAiConfig? _active;
   Explanation? _previousExplanation;
@@ -62,6 +66,16 @@ class ExplanationController extends ChangeNotifier {
   bool _disposed = false;
 
   bool get hasReasoning => reasoningText.trim().isNotEmpty;
+
+  /// 只有完整缓存可用且不在流式/提交星标期间才允许加入生词本。
+  bool get canStar =>
+      !_disposed &&
+      !isStreaming &&
+      !starBusy &&
+      vocabularyRepository != null &&
+      explanation != null &&
+      (phase == ExplanationPhase.cacheHit ||
+          phase == ExplanationPhase.completed);
 
   /// 只有已存在完整结果（缓存命中或本次生成完成）时才允许重新生成。
   bool get canRegenerate =>
@@ -89,6 +103,8 @@ class ExplanationController extends ChangeNotifier {
     statusLabel = null;
     explanation = null;
     partial = null;
+    isStarred = false;
+    starBusy = false;
     _previousExplanation = null;
     _notify();
 
@@ -96,9 +112,15 @@ class ExplanationController extends ChangeNotifier {
     if (_disposed) return;
     if (cached != null && cached.contentVersion == contentVersion) {
       _applyCached(cached);
+      await _refreshStarState();
+      if (_disposed) return;
       _notify();
       // 只为判断能否重新生成而探测方案，不发起请求，也不影响缓存展示。
       await _probeConfig();
+      return;
+    }
+    if (cachedOnly) {
+      _setStale('缓存已失效');
       return;
     }
 
@@ -158,6 +180,77 @@ class ExplanationController extends ChangeNotifier {
     if (_disposed || !hasReasoning) return;
     reasoningExpanded = !reasoningExpanded;
     _notify();
+  }
+
+  Future<void> toggleStar() async {
+    if (!canStar) return;
+    final repository = vocabularyRepository;
+    final explanation = this.explanation;
+    if (repository == null || explanation == null) return;
+
+    starBusy = true;
+    _notify();
+    try {
+      final existing = await repository.find(
+        passageKey: query.passageKey,
+        sentenceKey: query.sentenceKey,
+        normalizedText: query.normalizedText,
+      );
+      if (_disposed) return;
+      if (existing != null) {
+        await repository.remove(
+          passageKey: query.passageKey,
+          sentenceKey: query.sentenceKey,
+          normalizedText: query.normalizedText,
+        );
+      } else {
+        final now = DateTime.now().millisecondsSinceEpoch;
+        await repository.save(
+          VocabularyEntry(
+            id: newId(),
+            passageKey: query.passageKey,
+            sentenceKey: query.sentenceKey,
+            paragraphKey: query.paragraphKey,
+            selectedText: query.selectedText,
+            normalizedText: query.normalizedText,
+            startOffset: query.startOffset,
+            endOffset: query.endOffset,
+            status: VocabularyStatus.learning,
+            contentVersion: contentVersion,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+      }
+      if (_disposed) return;
+      isStarred = existing == null;
+    } catch (error) {
+      debugPrint('更新生词失败：$error');
+    } finally {
+      if (!_disposed) {
+        starBusy = false;
+        _notify();
+      }
+    }
+  }
+
+  Future<void> _refreshStarState() async {
+    final repository = vocabularyRepository;
+    if (repository == null) {
+      isStarred = false;
+      return;
+    }
+    try {
+      final existing = await repository.find(
+        passageKey: query.passageKey,
+        sentenceKey: query.sentenceKey,
+        normalizedText: query.normalizedText,
+      );
+      if (_disposed) return;
+      isStarred = existing != null;
+    } catch (error) {
+      debugPrint('读取生词状态失败：$error');
+    }
   }
 
   Future<Explanation?> _findCached() async {
@@ -338,6 +431,8 @@ class ExplanationController extends ChangeNotifier {
     statusLabel = '实时生成';
     isStreaming = false;
     _cancelSubscription();
+    await _refreshStarState();
+    if (_disposed) return;
     _notify();
   }
 
@@ -367,6 +462,17 @@ class ExplanationController extends ChangeNotifier {
   String _messageFor(Object error) {
     if (error is AiException) return error.userMessage;
     return '请求失败：$error';
+  }
+
+  void _setStale(String message) {
+    if (_disposed) return;
+    phase = ExplanationPhase.stale;
+    errorMessage = message;
+    statusLabel = null;
+    isStreaming = false;
+    explanation = null;
+    partial = null;
+    _notify();
   }
 
   void _setUnconfigured([String? message]) {

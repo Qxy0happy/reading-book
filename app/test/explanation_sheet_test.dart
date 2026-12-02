@@ -72,6 +72,7 @@ class _TrackingController extends ExplanationController {
     required super.gateway,
     super.contentVersion = 'test',
     super.cacheRepository,
+    super.vocabularyRepository,
     super.cachedOnly,
   });
 
@@ -174,12 +175,14 @@ _TrackingController _controller(
   FakeAiGateway gateway, {
   TextSelectionInfo query = _query,
   FakeExplanationCacheRepository? cacheRepository,
+  FakeVocabularyRepository? vocabularyRepository,
   bool cachedOnly = false,
 }) => _TrackingController(
   query: query,
   aiConfigRepository: repository,
   gateway: gateway,
   cacheRepository: cacheRepository,
+  vocabularyRepository: vocabularyRepository,
   cachedOnly: cachedOnly,
 );
 
@@ -231,7 +234,7 @@ void main() {
     expect(find.textContaining('IPA'), findsNothing);
     expect(find.textContaining('deepseek-chat'), findsOneWidget);
     expect(find.textContaining('实时生成'), findsOneWidget);
-    expect(find.byIcon(Icons.star_border), findsNothing);
+    expect(find.byIcon(Icons.star_border), findsOneWidget);
 
     await tester.tap(find.byTooltip('关闭'));
     await tester.pumpAndSettle();
@@ -600,5 +603,84 @@ void main() {
     await tester.tap(find.byTooltip('关闭'));
     await tester.pumpAndSettle();
     await cacheRepository.dispose();
+  });
+  testWidgets('完成后星标可用，点击加入生词本变为实心并可再次移除', (tester) async {
+    _setWindow(tester, const Size(800, 600));
+    final vocabularyRepository = FakeVocabularyRepository();
+    final controller = _controller(
+      repository,
+      gateway,
+      vocabularyRepository: vocabularyRepository,
+    );
+    await _finish(tester, controller, gateway);
+    await _open(tester, controller);
+
+    final star = find.byKey(const ValueKey('explanation-star'));
+    expect(find.byIcon(Icons.star_border), findsOneWidget);
+    expect(tester.widget<IconButton>(star).onPressed, isNotNull);
+
+    await tester.tap(star);
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.star), findsOneWidget);
+    expect(vocabularyRepository.entries, hasLength(1));
+    expect(
+      vocabularyRepository.entries.single.status,
+      VocabularyStatus.learning,
+    );
+
+    await tester.tap(star);
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.star_border), findsOneWidget);
+    expect(vocabularyRepository.entries, isEmpty);
+
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+    await vocabularyRepository.dispose();
+  });
+
+  testWidgets('流式期间星标禁用，完成后启用', (tester) async {
+    _setWindow(tester, const Size(800, 600));
+    final vocabularyRepository = FakeVocabularyRepository();
+    final controller = _controller(
+      repository,
+      gateway,
+      vocabularyRepository: vocabularyRepository,
+    );
+    await tester.runAsync(() async {
+      await controller.start();
+      gateway.lastStream.add(const AiReasoningDelta('思考中'));
+      await pumpEventQueue();
+    });
+    await _openWithProgress(tester, controller);
+
+    final star = find.byKey(const ValueKey('explanation-star'));
+    expect(tester.widget<IconButton>(star).onPressed, isNull);
+
+    await tester.runAsync(() async {
+      gateway.lastStream.add(
+        const AiContentDelta(
+          _content,
+          reasoningDuration: Duration(milliseconds: 3200),
+        ),
+      );
+      gateway.lastStream.add(
+        const AiStreamCompleted(
+          content: _content,
+          reasoning: _reasoning,
+          modelName: 'deepseek-chat',
+          reasoningDuration: Duration(milliseconds: 3200),
+        ),
+      );
+      await pumpEventQueue();
+    });
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<IconButton>(star).onPressed, isNotNull);
+
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+    await vocabularyRepository.dispose();
   });
 }

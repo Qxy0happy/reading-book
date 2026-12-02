@@ -1,6 +1,6 @@
 name: readingbook
 description: "考研英语阅读本：离线阅读英语一历年真题文章与段落译文。"
-publish_to: 'none'
+publish_to: "none"
 version: 0.2.0+3
 
 environment:
@@ -14,6 +14,7 @@ dependencies:
   sqlite3: ^3.9.2
   path_provider: ^2.1.6
   flutter_secure_storage: ^11.2.0
+  http: ^1.6.0
 
 dev_dependencies:
   flutter_test:

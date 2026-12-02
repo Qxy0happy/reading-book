@@ -1,13 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../ai/ai_gateway.dart';
+import '../ai/ai_protocol.dart';
 import '../data/ai/secret_store.dart';
 import '../domain/models.dart';
 import '../domain/repositories.dart';
 
 class ApiConfigScreen extends StatefulWidget {
-  const ApiConfigScreen({super.key, required this.repository});
+  const ApiConfigScreen({super.key, required this.repository, this.gateway});
 
   final AiConfigRepository repository;
+  final AiGateway? gateway;
 
   @override
   State<ApiConfigScreen> createState() => _ApiConfigScreenState();
@@ -24,8 +27,11 @@ class _ApiConfigScreenState extends State<ApiConfigScreen> {
   ThinkingEffort _thinkingEffort = ThinkingEffort.defaultEffort;
   bool _loading = true;
   bool _busy = false;
+  bool _testing = false;
   Object? _loadError;
   String? _saveError;
+  String? _testMessage;
+  bool _testSucceeded = false;
 
   @override
   void initState() {
@@ -61,6 +67,9 @@ class _ApiConfigScreenState extends State<ApiConfigScreen> {
             config?.thinkingEffort ?? ThinkingEffort.defaultEffort;
         _loading = false;
         _busy = false;
+        _testing = false;
+        _testMessage = null;
+        _testSucceeded = false;
       });
     } catch (error) {
       if (!mounted) return;
@@ -158,6 +167,81 @@ class _ApiConfigScreenState extends State<ApiConfigScreen> {
     }
   }
 
+  Future<void> _testConnection() async {
+    final gateway = widget.gateway;
+    if (gateway == null || _testing || _busy) return;
+
+    final baseUrlError = _validateBaseUrl(_baseUrlController.text);
+    if (baseUrlError != null) {
+      _finishTest(baseUrlError, succeeded: false);
+      return;
+    }
+    final modelError = _validateModel(_modelController.text);
+    if (modelError != null) {
+      _finishTest(modelError, succeeded: false);
+      return;
+    }
+
+    setState(() {
+      _testing = true;
+      _testMessage = null;
+    });
+
+    try {
+      var apiKey = _keyController.text.trim();
+      if (apiKey.isEmpty) {
+        final id = _configId;
+        if (id == null) {
+          _finishTest('请先填写 API Key', succeeded: false);
+          return;
+        }
+        apiKey = (await widget.repository.readApiKey(id))?.trim() ?? '';
+        if (apiKey.isEmpty) {
+          _finishTest('无法读取已保存的 API Key，请重新输入', succeeded: false);
+          return;
+        }
+      }
+
+      await gateway.testConnection(
+        baseUrl: _baseUrlController.text.trim(),
+        apiKey: apiKey,
+        model: _modelController.text.trim(),
+        thinkingEffort: _thinkingEffort,
+      );
+      _finishTest('连接成功', succeeded: true);
+    } on AiException catch (error) {
+      _finishTest(_describeTestError(error), succeeded: false);
+    } on SecretStoreException catch (error) {
+      _finishTest('无法读取已保存的 API Key：${error.message}', succeeded: false);
+    } catch (error) {
+      _finishTest('测试失败：$error', succeeded: false);
+    }
+  }
+
+  void _finishTest(String message, {required bool succeeded}) {
+    if (!mounted) return;
+    setState(() {
+      _testing = false;
+      _testMessage = message;
+      _testSucceeded = succeeded;
+    });
+  }
+
+  String _describeTestError(AiException error) {
+    final detail = error.message.trim();
+    if (detail.isEmpty || detail == error.userMessage) {
+      return error.userMessage;
+    }
+    return '${error.userMessage}\n$detail';
+  }
+
+  String _effortLabel(ThinkingEffort effort) => switch (effort) {
+    ThinkingEffort.defaultEffort => '默认',
+    ThinkingEffort.low => '低',
+    ThinkingEffort.medium => '中',
+    ThinkingEffort.high => '高',
+  };
+
   String? _validateName(String? value) =>
       (value == null || value.trim().isEmpty) ? '配置名称不能为空' : null;
 
@@ -253,6 +337,75 @@ class _ApiConfigScreenState extends State<ApiConfigScreen> {
                     ),
                     validator: _validateModel,
                   ),
+                  const SizedBox(height: 20),
+                  Text('思考强度', style: theme.textTheme.titleSmall),
+                  const SizedBox(height: 4),
+                  Text(
+                    '默认不传参数，推理模型可能仍会思考；DeepSeek 官方端点将'
+                    '「中」与「高」都映射为 high。',
+                    key: const Key('api-config-thinking-hint'),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final effort in ThinkingEffort.values)
+                        ChoiceChip(
+                          key: Key('api-config-thinking-${effort.wireName}'),
+                          label: Text(_effortLabel(effort)),
+                          selected: _thinkingEffort == effort,
+                          onSelected: _busy || _testing
+                              ? null
+                              : (_) => setState(() {
+                                  _thinkingEffort = effort;
+                                  _testMessage = null;
+                                }),
+                        ),
+                    ],
+                  ),
+                  if (widget.gateway != null) ...[
+                    const SizedBox(height: 24),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: OutlinedButton.icon(
+                        key: const Key('api-config-test'),
+                        onPressed: _busy || _testing ? null : _testConnection,
+                        icon: _testing
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.network_check),
+                        label: Text(_testing ? '正在测试…' : '测试连接'),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '测试会发起一次最小请求，消耗少量 token。',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    if (_testMessage != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        _testMessage!,
+                        key: const Key('api-config-test-result'),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: _testSucceeded
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.error,
+                        ),
+                      ),
+                    ],
+                  ],
                   if (_saveError != null) ...[
                     const SizedBox(height: 16),
                     Text(
@@ -269,7 +422,7 @@ class _ApiConfigScreenState extends State<ApiConfigScreen> {
                       if (_configId != null) ...[
                         OutlinedButton.icon(
                           key: const Key('api-config-delete'),
-                          onPressed: _busy ? null : _delete,
+                          onPressed: _busy || _testing ? null : _delete,
                           icon: const Icon(Icons.delete_outline),
                           label: const Text('删除'),
                         ),
@@ -278,7 +431,7 @@ class _ApiConfigScreenState extends State<ApiConfigScreen> {
                       Expanded(
                         child: FilledButton(
                           key: const Key('api-config-save'),
-                          onPressed: _busy ? null : _save,
+                          onPressed: _busy || _testing ? null : _save,
                           child: Text(_busy ? '正在保存…' : '保存'),
                         ),
                       ),

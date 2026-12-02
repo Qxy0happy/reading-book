@@ -47,6 +47,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         builder: (_) => SettingsScreen(
           controller: widget.dependencies.settingsController,
           aiConfigRepository: widget.dependencies.aiConfigRepository,
+          aiGateway: widget.dependencies.aiGateway,
         ),
       ),
     );

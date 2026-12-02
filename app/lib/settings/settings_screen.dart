@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../ai/ai_gateway.dart';
 import '../domain/models.dart';
 import '../domain/repositories.dart';
 import '../settings/settings_controller.dart';
@@ -10,10 +11,12 @@ class SettingsScreen extends StatelessWidget {
     super.key,
     required this.controller,
     this.aiConfigRepository,
+    this.aiGateway,
   });
 
   final SettingsController controller;
   final AiConfigRepository? aiConfigRepository;
+  final AiGateway? aiGateway;
 
   @override
   Widget build(BuildContext context) {
@@ -111,8 +114,10 @@ class SettingsScreen extends StatelessWidget {
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (_) =>
-                            ApiConfigScreen(repository: aiConfigRepository!),
+                        builder: (_) => ApiConfigScreen(
+                          repository: aiConfigRepository!,
+                          gateway: aiGateway,
+                        ),
                       ),
                     ),
                   ),

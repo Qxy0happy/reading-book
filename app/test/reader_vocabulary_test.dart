@@ -368,6 +368,31 @@ void main() {
       expect(_underlinedSpans(tester), isEmpty);
     });
 
+    testWidgets('标记已掌握后正文下划线实时消失，取消后恢复', (tester) async {
+      await vocabularyRepository.save(_screenEntry());
+      await cacheRepository.save(_screenExplanation());
+      await pumpReader(tester);
+      expect(_underlinedSpans(tester), hasLength(1));
+
+      await vocabularyRepository.setStatus(
+        passageKey: _passageKey,
+        sentenceKey: '$_passageKey-P01-S01',
+        normalizedText: 'english',
+        status: VocabularyStatus.mastered,
+      );
+      await tester.pumpAndSettle();
+      expect(_underlinedSpans(tester), isEmpty);
+
+      await vocabularyRepository.setStatus(
+        passageKey: _passageKey,
+        sentenceKey: '$_passageKey-P01-S01',
+        normalizedText: 'english',
+        status: VocabularyStatus.learning,
+      );
+      await tester.pumpAndSettle();
+      expect(_underlinedSpans(tester), hasLength(1));
+    });
+
     testWidgets('已掌握与内容版本不一致的生词不显示下划线', (tester) async {
       await vocabularyRepository.save(
         _screenEntry(status: VocabularyStatus.mastered),

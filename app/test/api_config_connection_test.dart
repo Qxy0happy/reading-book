@@ -31,17 +31,27 @@ void main() {
     await db.close();
   });
 
-  Future<void> pumpScreen(WidgetTester tester, {AiGateway? gateway}) async {
+  void useLargeView(WidgetTester tester) {
     tester.view.physicalSize = const Size(1000, 2000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+  }
+
+  Future<void> pumpScreen(WidgetTester tester, {AiGateway? gateway}) async {
+    useLargeView(tester);
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.build(ReaderTheme.paper),
         home: ApiConfigScreen(repository: repository, gateway: gateway),
       ),
     );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openAddForm(WidgetTester tester) async {
+    await tester.ensureVisible(find.byKey(const Key('api-config-add')));
+    await tester.tap(find.byKey(const Key('api-config-add')));
     await tester.pumpAndSettle();
   }
 
@@ -90,6 +100,7 @@ void main() {
 
   testWidgets('表单显示思考强度与 DeepSeek 映射提示，选择可保存', (tester) async {
     await pumpScreen(tester);
+    await openAddForm(tester);
 
     expect(find.byKey(const Key('api-config-thinking-hint')), findsOneWidget);
     final hint = tester.widget<Text>(
@@ -132,6 +143,7 @@ void main() {
       }),
     );
     await pumpScreen(tester, gateway: gateway);
+    await openAddForm(tester);
     await fillForm(tester, key: 'sk-form');
 
     await tapTest(tester);
@@ -153,6 +165,7 @@ void main() {
       }),
     );
     await pumpScreen(tester, gateway: gateway);
+    await openAddForm(tester);
     await fillForm(tester);
     await tester.tap(find.byKey(const Key('api-config-thinking-high')));
     await tester.pump();
@@ -164,7 +177,7 @@ void main() {
   });
 
   testWidgets('编辑时留空 Key，测试连接读取安全存储中的 Key', (tester) async {
-    await repository.saveConfig(
+    final saved = await repository.saveConfig(
       const AiConfigInput(
         name: 'DeepSeek',
         baseUrl: 'https://api.deepseek.com',
@@ -181,6 +194,8 @@ void main() {
     );
     await pumpScreen(tester, gateway: gateway);
 
+    await tester.tap(find.byKey(Key('api-config-edit-${saved.id}')));
+    await tester.pumpAndSettle();
     await tapTest(tester);
 
     expect(resultText(tester).data, '连接成功');
@@ -199,6 +214,7 @@ void main() {
       ),
     );
     await pumpScreen(tester, gateway: gateway);
+    await openAddForm(tester);
     await fillForm(tester, key: 'sk-leak-123');
 
     await tapTest(tester);
@@ -210,12 +226,29 @@ void main() {
   });
 
   testWidgets('未提供网关时不显示测试连接', (tester) async {
+    final saved = await repository.saveConfig(
+      const AiConfigInput(
+        name: 'DeepSeek',
+        baseUrl: 'https://api.deepseek.com',
+        model: 'deepseek-chat',
+        apiKey: 'sk-test',
+      ),
+    );
     await pumpScreen(tester);
 
-    expect(find.byKey(const Key('api-config-test')), findsNothing);
+    expect(find.byKey(Key('api-config-card-${saved.id}')), findsOneWidget);
+    expect(find.byKey(Key('api-config-card-test-${saved.id}')), findsNothing);
   });
 
   testWidgets('设置页把网关传给 API 方案页', (tester) async {
+    final saved = await repository.saveConfig(
+      const AiConfigInput(
+        name: 'DeepSeek',
+        baseUrl: 'https://api.deepseek.com',
+        model: 'deepseek-chat',
+        apiKey: 'sk-test',
+      ),
+    );
     final progressRepository = FakeProgressRepository();
     final settingsController = SettingsController(progressRepository);
     await settingsController.load();
@@ -223,10 +256,7 @@ void main() {
       settingsController.dispose();
       return progressRepository.dispose();
     });
-    tester.view.physicalSize = const Size(1000, 2000);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    useLargeView(tester);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -246,6 +276,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(ApiConfigScreen), findsOneWidget);
-    expect(find.byKey(const Key('api-config-test')), findsOneWidget);
+    expect(find.byKey(Key('api-config-card-test-${saved.id}')), findsOneWidget);
   });
 }

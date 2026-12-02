@@ -114,15 +114,14 @@ class _ExplanationSheetState extends State<ExplanationSheet> {
   }
 }
 
-bool _showsFooter(ExplanationController controller) => switch (
-  controller.phase
-) {
-  ExplanationPhase.streaming ||
-  ExplanationPhase.completed ||
-  ExplanationPhase.cacheHit ||
-  ExplanationPhase.stale => true,
-  _ => false,
-};
+bool _showsFooter(ExplanationController controller) =>
+    switch (controller.phase) {
+      ExplanationPhase.streaming ||
+      ExplanationPhase.completed ||
+      ExplanationPhase.cacheHit ||
+      ExplanationPhase.stale => true,
+      _ => false,
+    };
 
 class _Header extends StatelessWidget {
   const _Header({required this.controller});
@@ -173,6 +172,14 @@ class _Header extends StatelessWidget {
                   ),
               ],
             ),
+          ),
+          IconButton(
+            key: const ValueKey('explanation-regenerate'),
+            tooltip: '重新生成',
+            icon: const Icon(Icons.refresh),
+            onPressed: controller.canRegenerate
+                ? () => controller.regenerate()
+                : null,
           ),
           IconButton(
             tooltip: '关闭',

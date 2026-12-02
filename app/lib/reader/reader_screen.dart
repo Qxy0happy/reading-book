@@ -58,6 +58,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       aiConfigRepository: widget.dependencies.aiConfigRepository,
       gateway: widget.dependencies.aiGateway,
       contentVersion: widget.dependencies.contentVersion,
+      cacheRepository: widget.dependencies.explanationCacheRepository,
     );
     unawaited(
       showExplanationSheet(

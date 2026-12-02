@@ -71,6 +71,8 @@ class _TrackingController extends ExplanationController {
     required super.aiConfigRepository,
     required super.gateway,
     super.contentVersion = 'test',
+    super.cacheRepository,
+    super.cachedOnly,
   });
 
   int disposeCount = 0;
@@ -171,10 +173,36 @@ _TrackingController _controller(
   FakeAiConfigRepository repository,
   FakeAiGateway gateway, {
   TextSelectionInfo query = _query,
+  FakeExplanationCacheRepository? cacheRepository,
+  bool cachedOnly = false,
 }) => _TrackingController(
   query: query,
   aiConfigRepository: repository,
   gateway: gateway,
+  cacheRepository: cacheRepository,
+  cachedOnly: cachedOnly,
+);
+
+Explanation _cachedExplanation({
+  String contextMeaning = '旧释义。',
+  String modelName = 'cached-model',
+  String contentVersion = 'test',
+}) => Explanation(
+  id: 'cache-old',
+  passageKey: _query.passageKey,
+  sentenceKey: _query.sentenceKey,
+  paragraphKey: _query.paragraphKey,
+  selectedText: _query.selectedText,
+  normalizedText: _query.normalizedText,
+  lemma: 'account for',
+  contextMeaning: contextMeaning,
+  reasoning: _reasoning,
+  reasoningMs: 2500,
+  modelName: modelName,
+  thinkingEffort: ThinkingEffort.high,
+  contentVersion: contentVersion,
+  createdAt: 111,
+  updatedAt: 111,
 );
 
 void main() {
@@ -463,5 +491,114 @@ void main() {
 
     await tester.tap(find.byTooltip('关闭'));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('缓存命中直接展示旧释义、缓存模型与缓存命中状态且不请求', (tester) async {
+    _setWindow(tester, const Size(800, 600));
+    repository.active = null;
+    final cacheRepository = FakeExplanationCacheRepository();
+    await cacheRepository.save(_cachedExplanation());
+    final controller = _controller(
+      repository,
+      gateway,
+      cacheRepository: cacheRepository,
+    );
+    await controller.start();
+
+    await _open(tester, controller);
+
+    expect(find.text('旧释义。'), findsOneWidget);
+    expect(find.textContaining('cached-model'), findsOneWidget);
+    expect(find.textContaining('缓存命中'), findsOneWidget);
+    expect(find.textContaining('实时生成'), findsNothing);
+    expect(find.text('尚未配置 API 方案或缺少 API Key'), findsNothing);
+    expect(gateway.requests, isEmpty);
+    final regenerate = tester.widget<IconButton>(
+      find.byKey(const ValueKey('explanation-regenerate')),
+    );
+    expect(regenerate.onPressed, isNull);
+
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+    await cacheRepository.dispose();
+  });
+
+  testWidgets('重新生成在流式中禁用，成功后更新页脚模型与状态', (tester) async {
+    _setWindow(tester, const Size(800, 600));
+    final cacheRepository = FakeExplanationCacheRepository();
+    await cacheRepository.save(_cachedExplanation());
+    final controller = _controller(
+      repository,
+      gateway,
+      cacheRepository: cacheRepository,
+    );
+    await controller.start();
+    await _open(tester, controller);
+
+    final buttonFinder = find.byKey(const ValueKey('explanation-regenerate'));
+    expect(tester.widget<IconButton>(buttonFinder).onPressed, isNotNull);
+
+    await tester.tap(buttonFinder);
+    await tester.pump();
+
+    expect(controller.phase, ExplanationPhase.streaming);
+    expect(gateway.requests, hasLength(1));
+    expect(tester.widget<IconButton>(buttonFinder).onPressed, isNull);
+
+    await tester.runAsync(() async {
+      gateway.lastStream.add(
+        const AiContentDelta(
+          _content,
+          reasoningDuration: Duration(milliseconds: 3200),
+        ),
+      );
+      gateway.lastStream.add(
+        const AiStreamCompleted(
+          content: _content,
+          reasoning: _reasoning,
+          modelName: 'deepseek-reasoner',
+          reasoningDuration: Duration(milliseconds: 3200),
+        ),
+      );
+      await pumpEventQueue();
+    });
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('deepseek-reasoner'), findsOneWidget);
+    expect(find.textContaining('实时生成'), findsOneWidget);
+    expect(find.textContaining('缓存命中'), findsNothing);
+    expect(find.textContaining('解释、说明'), findsOneWidget);
+    expect(controller.explanation?.contextMeaning, contains('解释'));
+
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+    await cacheRepository.dispose();
+  });
+
+  testWidgets('cachedOnly 打开时重新生成禁用', (tester) async {
+    _setWindow(tester, const Size(800, 600));
+    final cacheRepository = FakeExplanationCacheRepository();
+    await cacheRepository.save(_cachedExplanation());
+    final controller = _controller(
+      repository,
+      gateway,
+      cacheRepository: cacheRepository,
+      cachedOnly: true,
+    );
+    await controller.start();
+    await _open(tester, controller);
+
+    expect(
+      tester
+          .widget<IconButton>(
+            find.byKey(const ValueKey('explanation-regenerate')),
+          )
+          .onPressed,
+      isNull,
+    );
+
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+    await cacheRepository.dispose();
   });
 }

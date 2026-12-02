@@ -178,11 +178,8 @@ class InMemorySecretStore implements SecretStore {
 }
 
 class FakeAiConfigRepository implements AiConfigRepository {
-  FakeAiConfigRepository({
-    this.active,
-    this.loadError,
-    List<AiConfig>? configs,
-  }) : configs = [...?configs];
+  FakeAiConfigRepository({this.active, this.loadError, List<AiConfig>? configs})
+    : configs = [...?configs];
 
   ActiveAiConfig? active;
   Object? loadError;
@@ -201,7 +198,8 @@ class FakeAiConfigRepository implements AiConfigRepository {
   Stream<AiConfig?> watchActiveConfig() => Stream.value(active?.config);
 
   @override
-  Stream<List<AiConfig>> watchConfigs() => Stream.value(List.unmodifiable(configs));
+  Stream<List<AiConfig>> watchConfigs() =>
+      Stream.value(List.unmodifiable(configs));
 
   @override
   Future<List<AiConfig>> listConfigs() async => List.unmodifiable(configs);
@@ -242,6 +240,65 @@ class FakeAiConfigRepository implements AiConfigRepository {
     for (var cursor = 0; cursor < configs.length; cursor++) {
       configs[cursor] = configs[cursor].copyWith(isActive: cursor == index);
     }
+  }
+}
+
+class FakeExplanationCacheRepository implements ExplanationCacheRepository {
+  final List<Explanation> entries = [];
+  final StreamController<List<Explanation>> _controller =
+      StreamController<List<Explanation>>.broadcast();
+  int saveCount = 0;
+
+  @override
+  Future<Explanation?> find({
+    required String passageKey,
+    required String sentenceKey,
+    required String normalizedText,
+  }) async {
+    for (final entry in entries) {
+      if (entry.passageKey == passageKey &&
+          entry.sentenceKey == sentenceKey &&
+          entry.normalizedText == normalizedText) {
+        return entry;
+      }
+    }
+    return null;
+  }
+
+  @override
+  Stream<List<Explanation>> watchAll() async* {
+    yield List.unmodifiable(entries);
+    yield* _controller.stream;
+  }
+
+  @override
+  Future<List<Explanation>> listAll() async => List.unmodifiable(entries);
+
+  @override
+  Future<void> save(Explanation explanation) async {
+    saveCount++;
+    final index = entries.indexWhere(
+      (entry) =>
+          entry.passageKey == explanation.passageKey &&
+          entry.sentenceKey == explanation.sentenceKey &&
+          entry.normalizedText == explanation.normalizedText,
+    );
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (index >= 0) {
+      final existing = entries[index];
+      entries[index] = explanation.copyWith(
+        id: existing.id,
+        createdAt: existing.createdAt,
+        updatedAt: now,
+      );
+    } else {
+      entries.add(explanation.copyWith(updatedAt: now));
+    }
+    _controller.add(List.unmodifiable(entries));
+  }
+
+  Future<void> dispose() async {
+    await _controller.close();
   }
 }
 

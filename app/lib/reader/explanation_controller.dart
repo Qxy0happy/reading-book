@@ -22,20 +22,24 @@ enum ExplanationPhase {
 }
 
 /// 释义弹层状态机。
-///
-/// 本票只实现实时生成路径；缓存、星标与重新生成由后续票据扩展。
 class ExplanationController extends ChangeNotifier {
   ExplanationController({
     required this.query,
     required this.aiConfigRepository,
     required this.gateway,
     required this.contentVersion,
+    this.cacheRepository,
+    this.cachedOnly = false,
   });
 
   final TextSelectionInfo query;
   final AiConfigRepository aiConfigRepository;
   final AiGateway gateway;
   final String contentVersion;
+  final ExplanationCacheRepository? cacheRepository;
+
+  /// 由生词下划线点击打开时为 true：只查缓存，不自动发起请求。
+  final bool cachedOnly;
 
   ExplanationPhase phase = ExplanationPhase.loading;
   ParsedExplanation? partial;
@@ -50,6 +54,7 @@ class ExplanationController extends ChangeNotifier {
   bool hasUsableConfig = false;
 
   ActiveAiConfig? _active;
+  Explanation? _previousExplanation;
   StreamSubscription<AiStreamEvent>? _subscription;
   String _content = '';
   bool _started = false;
@@ -57,6 +62,17 @@ class ExplanationController extends ChangeNotifier {
   bool _disposed = false;
 
   bool get hasReasoning => reasoningText.trim().isNotEmpty;
+
+  /// 只有已存在完整结果（缓存命中或本次生成完成）时才允许重新生成。
+  bool get canRegenerate =>
+      !_disposed &&
+      !isStreaming &&
+      !cachedOnly &&
+      hasUsableConfig &&
+      _active != null &&
+      query.sentenceKey.isNotEmpty &&
+      (phase == ExplanationPhase.cacheHit ||
+          phase == ExplanationPhase.completed);
 
   String get _fallbackLemma {
     final normalized = query.normalizedText.trim();
@@ -71,7 +87,20 @@ class ExplanationController extends ChangeNotifier {
     phase = ExplanationPhase.loading;
     errorMessage = null;
     statusLabel = null;
+    explanation = null;
+    partial = null;
+    _previousExplanation = null;
     _notify();
+
+    final cached = await _findCached();
+    if (_disposed) return;
+    if (cached != null && cached.contentVersion == contentVersion) {
+      _applyCached(cached);
+      _notify();
+      // 只为判断能否重新生成而探测方案，不发起请求，也不影响缓存展示。
+      await _probeConfig();
+      return;
+    }
 
     final ActiveAiConfig? active;
     try {
@@ -108,9 +137,81 @@ class ExplanationController extends ChangeNotifier {
     await start();
   }
 
+  /// 重新生成：旧缓存保持不动，只有新结果完整解析并保存成功后才替换。
+  Future<void> regenerate() async {
+    if (!canRegenerate) return;
+    var active = _active;
+    if (active == null) {
+      await _probeConfig();
+      active = _active;
+      if (_disposed || active == null) return;
+    }
+
+    _completed = false;
+    _previousExplanation = explanation;
+    explanation = null;
+    _content = '';
+    await _beginStream(active);
+  }
+
   void toggleReasoning() {
     if (_disposed || !hasReasoning) return;
     reasoningExpanded = !reasoningExpanded;
+    _notify();
+  }
+
+  Future<Explanation?> _findCached() async {
+    final repository = cacheRepository;
+    if (repository == null) return null;
+    try {
+      return await repository.find(
+        passageKey: query.passageKey,
+        sentenceKey: query.sentenceKey,
+        normalizedText: query.normalizedText,
+      );
+    } catch (error) {
+      debugPrint('读取释义缓存失败，按未命中处理：$error');
+      return null;
+    }
+  }
+
+  void _applyCached(Explanation cached) {
+    phase = ExplanationPhase.cacheHit;
+    statusLabel = '缓存命中';
+    modelName = cached.modelName;
+    explanation = cached;
+    partial = ParsedExplanation(
+      lemma: cached.lemma,
+      contextMeaning: cached.contextMeaning,
+      morphology: cached.morphology,
+      usage: cached.usage,
+    );
+    reasoningText = cached.reasoning ?? '';
+    reasoningDuration = cached.reasoningMs == null
+        ? null
+        : Duration(milliseconds: cached.reasoningMs!);
+    reasoningExpanded = false;
+    isStreaming = false;
+    errorMessage = null;
+  }
+
+  Future<void> _probeConfig() async {
+    try {
+      final active = await aiConfigRepository.loadActive();
+      if (_disposed) return;
+      _active = active;
+      hasUsableConfig = active != null;
+    } on SecretStoreException catch (error) {
+      if (_disposed) return;
+      _active = null;
+      hasUsableConfig = false;
+      debugPrint('读取 API 方案失败：${error.message}');
+    } catch (error) {
+      if (_disposed) return;
+      _active = null;
+      hasUsableConfig = false;
+      debugPrint('读取 API 方案失败：$error');
+    }
     _notify();
   }
 
@@ -171,11 +272,11 @@ class ExplanationController extends ChangeNotifier {
         );
         _notify();
       case AiStreamCompleted():
-        _complete(event);
+        unawaited(_complete(event));
     }
   }
 
-  void _complete(AiStreamCompleted event) {
+  Future<void> _complete(AiStreamCompleted event) async {
     if (_disposed || _completed) return;
     _completed = true;
     final content = event.content.isNotEmpty ? event.content : _content;
@@ -196,8 +297,7 @@ class ExplanationController extends ChangeNotifier {
 
     final now = DateTime.now().millisecondsSinceEpoch;
     final config = _active?.config;
-    partial = parsed;
-    explanation = Explanation(
+    final result = Explanation(
       id: newId(),
       passageKey: query.passageKey,
       sentenceKey: query.sentenceKey,
@@ -218,6 +318,22 @@ class ExplanationController extends ChangeNotifier {
       createdAt: now,
       updatedAt: now,
     );
+
+    final repository = cacheRepository;
+    if (repository != null) {
+      try {
+        await repository.save(result);
+      } catch (error) {
+        if (_disposed) return;
+        _setError('无法写入释义缓存：$error');
+        return;
+      }
+    }
+    if (_disposed) return;
+
+    _previousExplanation = null;
+    partial = parsed;
+    explanation = result;
     phase = ExplanationPhase.completed;
     statusLabel = '实时生成';
     isStreaming = false;
@@ -236,12 +352,14 @@ class ExplanationController extends ChangeNotifier {
       _setError('响应格式异常');
       return;
     }
-    _complete(
-      AiStreamCompleted(
-        content: _content,
-        reasoning: reasoningText,
-        modelName: modelName ?? '',
-        reasoningDuration: reasoningDuration ?? Duration.zero,
+    unawaited(
+      _complete(
+        AiStreamCompleted(
+          content: _content,
+          reasoning: reasoningText,
+          modelName: modelName ?? '',
+          reasoningDuration: reasoningDuration ?? Duration.zero,
+        ),
       ),
     );
   }
@@ -263,6 +381,23 @@ class ExplanationController extends ChangeNotifier {
 
   void _setError(String message) {
     if (_disposed) return;
+    final previous = _previousExplanation;
+    _previousExplanation = null;
+    if (previous != null) {
+      explanation = previous;
+      partial = ParsedExplanation(
+        lemma: previous.lemma,
+        contextMeaning: previous.contextMeaning,
+        morphology: previous.morphology,
+        usage: previous.usage,
+      );
+      modelName = previous.modelName;
+      reasoningText = previous.reasoning ?? '';
+      reasoningDuration = previous.reasoningMs == null
+          ? null
+          : Duration(milliseconds: previous.reasoningMs!);
+      reasoningExpanded = false;
+    }
     phase = ExplanationPhase.error;
     errorMessage = message;
     statusLabel = null;

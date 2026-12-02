@@ -91,6 +91,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   MaterialPageRoute(
                     builder: (_) => SettingsScreen(
                       controller: widget.dependencies.settingsController,
+                      aiConfigRepository:
+                          widget.dependencies.aiConfigRepository,
                     ),
                   ),
                 ),

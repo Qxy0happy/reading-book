@@ -110,7 +110,7 @@ void main() {
       controller.dispose();
     });
 
-    test('推理累积，正文首个 delta 折叠推理并部分解析', () async {
+    test('推理累积，元数据首行不折叠，正文首段出现后折叠并部分解析', () async {
       create();
       await controller.start();
 
@@ -122,16 +122,22 @@ void main() {
       expect(controller.reasoningExpanded, isTrue);
       expect(controller.partial, isNull);
 
-      await emit(
-        const AiContentDelta(
-          '词条原形：account for\n\n【本句语境释义】\n本句中',
-          reasoningDuration: Duration(milliseconds: 3200),
-        ),
-      );
+      await emit(const AiContentDelta('词条原形：account for\n\n'));
 
-      expect(controller.reasoningDuration, const Duration(milliseconds: 3200));
-      expect(controller.reasoningExpanded, isFalse);
+      expect(controller.reasoningDuration, isNull);
+      expect(controller.reasoningExpanded, isTrue);
       expect(controller.partial?.lemma, 'account for');
+      expect(controller.partial?.contextMeaning, isEmpty);
+
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await emit(const AiContentDelta('【本句语境释义】\n本句中'));
+
+      expect(controller.reasoningDuration, isNotNull);
+      expect(
+        controller.reasoningDuration!,
+        greaterThanOrEqualTo(const Duration(milliseconds: 10)),
+      );
+      expect(controller.reasoningExpanded, isFalse);
       expect(controller.partial?.contextMeaning, '本句中');
       expect(controller.isStreaming, isTrue);
 
@@ -168,7 +174,14 @@ void main() {
       expect(explanation.morphology, isNull);
       expect(explanation.usage, 'account for the delay');
       expect(explanation.reasoning, _reasoning);
-      expect(explanation.reasoningMs, 3200);
+      expect(
+        explanation.reasoningMs,
+        controller.reasoningDuration!.inMilliseconds,
+      );
+      expect(
+        controller.reasoningDuration,
+        lessThan(const Duration(milliseconds: 3200)),
+      );
       expect(explanation.modelName, 'deepseek-chat');
       expect(explanation.thinkingEffort, ThinkingEffort.low);
       expect(explanation.contentVersion, '2024-v1');

@@ -231,5 +231,25 @@ void main() {
       expect(mapper.infoForText('missing text'), isNull);
       expect(mapper.infoForText(''), isNull);
     });
+
+    test('infoForText 可按句键限定，不取前一句的同词', () {
+      final mapper = ParagraphSelectionMapper.build(
+        passageKey: 'passage',
+        paragraph: paragraph,
+        sentences: sentences,
+      );
+      final unrestricted = mapper.infoForText('sentence');
+      expect(unrestricted?.sentenceKey, 'S01');
+
+      final scoped = mapper.infoForText('sentence', sentenceKey: 'S02');
+      expect(scoped, isNotNull);
+      expect(scoped!.sentenceKey, 'S02');
+      expect(
+        scoped.startOffset,
+        text.indexOf('sentence', unrestricted!.endOffset),
+      );
+
+      expect(mapper.infoForText('sentence', sentenceKey: 'S99'), isNull);
+    });
   });
 }

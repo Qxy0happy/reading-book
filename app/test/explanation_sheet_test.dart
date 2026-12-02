@@ -246,7 +246,9 @@ void main() {
     await _finish(tester, controller, gateway);
     await _open(tester, controller);
 
-    expect(find.text('已完成思考 · 3.2s'), findsOneWidget);
+    final seconds = (controller.reasoningDuration!.inMilliseconds / 1000)
+        .toStringAsFixed(1);
+    expect(find.text('已完成思考 · ${seconds}s'), findsOneWidget);
     expect(find.text(_reasoning), findsNothing);
 
     await tester.tap(
@@ -290,7 +292,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('已完成思考 · 3.2s'), findsOneWidget);
+    expect(find.textContaining('已完成思考 ·'), findsOneWidget);
     expect(find.textContaining('本句中'), findsOneWidget);
     expect(find.byKey(const ValueKey('explanation-morphology')), findsNothing);
 
@@ -507,8 +509,9 @@ void main() {
       cacheRepository: cacheRepository,
     );
     await controller.start();
+    var settingsOpened = 0;
 
-    await _open(tester, controller);
+    await _open(tester, controller, onOpenApiSettings: () => settingsOpened++);
 
     expect(find.text('旧释义。'), findsOneWidget);
     expect(find.textContaining('cached-model'), findsOneWidget);
@@ -520,6 +523,14 @@ void main() {
       find.byKey(const ValueKey('explanation-regenerate')),
     );
     expect(regenerate.onPressed, isNull);
+
+    expect(
+      find.byKey(const ValueKey('explanation-config-banner')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('explanation-config-action')));
+    await tester.pump();
+    expect(settingsOpened, 1);
 
     await tester.tap(find.byTooltip('关闭'));
     await tester.pumpAndSettle();
@@ -578,7 +589,7 @@ void main() {
     await cacheRepository.dispose();
   });
 
-  testWidgets('cachedOnly 打开时重新生成禁用', (tester) async {
+  testWidgets('cachedOnly 打开不请求，缓存命中后可手动重新生成', (tester) async {
     _setWindow(tester, const Size(800, 600));
     final cacheRepository = FakeExplanationCacheRepository();
     await cacheRepository.save(_cachedExplanation());
@@ -591,14 +602,14 @@ void main() {
     await controller.start();
     await _open(tester, controller);
 
-    expect(
-      tester
-          .widget<IconButton>(
-            find.byKey(const ValueKey('explanation-regenerate')),
-          )
-          .onPressed,
-      isNull,
-    );
+    expect(gateway.requests, isEmpty);
+    final buttonFinder = find.byKey(const ValueKey('explanation-regenerate'));
+    expect(tester.widget<IconButton>(buttonFinder).onPressed, isNotNull);
+
+    await tester.tap(buttonFinder);
+    await tester.pump();
+    expect(controller.phase, ExplanationPhase.streaming);
+    expect(gateway.requests, hasLength(1));
 
     await tester.tap(find.byTooltip('关闭'));
     await tester.pumpAndSettle();

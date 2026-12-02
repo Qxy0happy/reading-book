@@ -54,7 +54,8 @@ class PassageSummary {
     return 'Part $part';
   }
 
-  bool get hasTitle => (titleZh?.isNotEmpty ?? false) || (titleEn?.isNotEmpty ?? false);
+  bool get hasTitle =>
+      (titleZh?.isNotEmpty ?? false) || (titleEn?.isNotEmpty ?? false);
 
   String get displayTitle => titleZh ?? titleEn ?? label;
 }
@@ -90,7 +91,8 @@ class Passage {
     return 'Part $part';
   }
 
-  bool get hasTitle => (titleZh?.isNotEmpty ?? false) || (titleEn?.isNotEmpty ?? false);
+  bool get hasTitle =>
+      (titleZh?.isNotEmpty ?? false) || (titleEn?.isNotEmpty ?? false);
 
   String get displayTitle => titleZh ?? titleEn ?? label;
 }
@@ -282,13 +284,8 @@ class ReaderSettings {
           other.librarySort == librarySort;
 
   @override
-  int get hashCode => Object.hash(
-        fontSize,
-        lineHeight,
-        theme,
-        showTranslations,
-        librarySort,
-      );
+  int get hashCode =>
+      Object.hash(fontSize, lineHeight, theme, showTranslations, librarySort);
 
   Map<String, String> toMap() => {
     'font_size': fontSize.toString(),
@@ -417,6 +414,51 @@ extension VocabularyStatusWire on VocabularyStatus {
     'mastered' => VocabularyStatus.mastered,
     _ => VocabularyStatus.learning,
   };
+}
+
+/// 释义缓存与生词共用的唯一键：篇目、句、标准化查询词。
+@immutable
+class ExplanationKey {
+  const ExplanationKey({
+    required this.passageKey,
+    required this.sentenceKey,
+    required this.normalizedText,
+  });
+
+  factory ExplanationKey.fromExplanation(Explanation explanation) =>
+      ExplanationKey(
+        passageKey: explanation.passageKey,
+        sentenceKey: explanation.sentenceKey,
+        normalizedText: explanation.normalizedText,
+      );
+
+  factory ExplanationKey.fromVocabularyEntry(VocabularyEntry entry) =>
+      ExplanationKey(
+        passageKey: entry.passageKey,
+        sentenceKey: entry.sentenceKey,
+        normalizedText: entry.normalizedText,
+      );
+
+  final String passageKey;
+  final String sentenceKey;
+  final String normalizedText;
+
+  /// 用于 map 索引与调试输出的稳定字符串。
+  String get storageKey => '$passageKey\u0000$sentenceKey\u0000$normalizedText';
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ExplanationKey &&
+          other.passageKey == passageKey &&
+          other.sentenceKey == sentenceKey &&
+          other.normalizedText == normalizedText;
+
+  @override
+  int get hashCode => Object.hash(passageKey, sentenceKey, normalizedText);
+
+  @override
+  String toString() => 'ExplanationKey($storageKey)';
 }
 
 @immutable

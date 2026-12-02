@@ -6,8 +6,8 @@ import '../../shared/ids.dart';
 import '../progress/progress_database.dart';
 import 'secret_store.dart';
 
-class AiConfigRepositoryImpl implements AiConfigRepository {
-  AiConfigRepositoryImpl(this._db, this._secrets);
+class DriftAiConfigRepository implements AiConfigRepository {
+  DriftAiConfigRepository(this._db, this._secrets);
 
   final ProgressDatabase _db;
   final SecretStore _secrets;
@@ -15,21 +15,8 @@ class AiConfigRepositoryImpl implements AiConfigRepository {
   static String secretKeyFor(String configId) => 'readingbook.ai_key.$configId';
 
   @override
-  Stream<List<AiConfig>> watchConfigs() => _orderedQuery().watch().map(
-    (rows) => rows.map(_mapConfig).toList(growable: false),
-  );
-
-  @override
   Future<List<AiConfig>> listConfigs() async =>
       (await _orderedQuery().get()).map(_mapConfig).toList(growable: false);
-
-  @override
-  Stream<AiConfig?> watchActiveConfig() {
-    return (_db.select(_db.aiConfigTable)
-          ..where((table) => table.isActive.equals(true)))
-        .watchSingleOrNull()
-        .map((row) => row == null ? null : _mapConfig(row));
-  }
 
   @override
   Future<AiConfig?> getActiveConfig() async {

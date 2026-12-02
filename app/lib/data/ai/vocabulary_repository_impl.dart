@@ -19,27 +19,16 @@ class DriftVocabularyRepository implements VocabularyRepository {
       (await _orderedQuery().get()).map(_map).toList(growable: false);
 
   @override
-  Future<VocabularyEntry?> find({
-    required String passageKey,
-    required String sentenceKey,
-    required String normalizedText,
-  }) async {
-    final row = await _byKey(
-      passageKey: passageKey,
-      sentenceKey: sentenceKey,
-      normalizedText: normalizedText,
-    ).getSingleOrNull();
+  Future<VocabularyEntry?> find(ExplanationKey key) async {
+    final row = await _byKey(key).getSingleOrNull();
     return row == null ? null : _map(row);
   }
 
   @override
   Future<void> save(VocabularyEntry entry) async {
     await _db.transaction(() async {
-      final existing = await _byKey(
-        passageKey: entry.passageKey,
-        sentenceKey: entry.sentenceKey,
-        normalizedText: entry.normalizedText,
-      ).getSingleOrNull();
+      final existing = await _byKey(ExplanationKey.fromVocabularyEntry(entry))
+          .getSingleOrNull();
       final now = DateTime.now().millisecondsSinceEpoch;
       final row = existing == null
           ? entry.copyWith(updatedAt: now)
@@ -58,32 +47,26 @@ class DriftVocabularyRepository implements VocabularyRepository {
   }
 
   @override
-  Future<void> remove({
-    required String passageKey,
-    required String sentenceKey,
-    required String normalizedText,
-  }) async {
+  Future<void> remove(ExplanationKey key) async {
     await (_db.delete(_db.vocabularyEntryTable)..where(
           (table) =>
-              table.passageKey.equals(passageKey) &
-              table.sentenceKey.equals(sentenceKey) &
-              table.normalizedText.equals(normalizedText),
+              table.passageKey.equals(key.passageKey) &
+              table.sentenceKey.equals(key.sentenceKey) &
+              table.normalizedText.equals(key.normalizedText),
         ))
         .go();
   }
 
   @override
   Future<void> setStatus({
-    required String passageKey,
-    required String sentenceKey,
-    required String normalizedText,
+    required ExplanationKey key,
     required VocabularyStatus status,
   }) async {
     await (_db.update(_db.vocabularyEntryTable)..where(
           (table) =>
-              table.passageKey.equals(passageKey) &
-              table.sentenceKey.equals(sentenceKey) &
-              table.normalizedText.equals(normalizedText),
+              table.passageKey.equals(key.passageKey) &
+              table.sentenceKey.equals(key.sentenceKey) &
+              table.normalizedText.equals(key.normalizedText),
         ))
         .write(
           VocabularyEntryTableCompanion(
@@ -93,16 +76,12 @@ class DriftVocabularyRepository implements VocabularyRepository {
         );
   }
 
-  Selectable<VocabularyEntryRow> _byKey({
-    required String passageKey,
-    required String sentenceKey,
-    required String normalizedText,
-  }) {
+  Selectable<VocabularyEntryRow> _byKey(ExplanationKey key) {
     return _db.select(_db.vocabularyEntryTable)..where(
       (table) =>
-          table.passageKey.equals(passageKey) &
-          table.sentenceKey.equals(sentenceKey) &
-          table.normalizedText.equals(normalizedText),
+          table.passageKey.equals(key.passageKey) &
+          table.sentenceKey.equals(key.sentenceKey) &
+          table.normalizedText.equals(key.normalizedText),
     );
   }
 

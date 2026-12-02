@@ -102,6 +102,60 @@ PassageContent _contentC() => _content(
   sentenceKey: _sentenceC,
 );
 
+const _twoSentenceText = 'The word appears here. Another word appears later.';
+const _twoSentenceParagraph = '$_passageA-P02';
+const _twoSentenceS01 = '$_passageA-P02-S01';
+const _twoSentenceS02 = '$_passageA-P02-S02';
+
+PassageContent _contentTwoSentences() => PassageContent(
+  passage: Passage(
+    key: _passageA,
+    year: 2024,
+    part: 'A',
+    textNo: 1,
+    titleZh: '篇目 2024',
+    titleEn: null,
+    sourceNote: null,
+    wordCount: _twoSentenceText.split(' ').length,
+    partBType: null,
+    displayOrder: 0,
+  ),
+  paragraphs: [
+    Paragraph(
+      key: _twoSentenceParagraph,
+      ordinal: 2,
+      label: null,
+      headingEn: null,
+      headingZh: null,
+      speaker: null,
+      textEn: _twoSentenceText,
+      textZh: '译文。',
+      translationSource: 'source',
+      translationStatus: 'source',
+    ),
+  ],
+  sentencesByParagraph: {
+    _twoSentenceParagraph: [
+      Sentence(
+        key: _twoSentenceS01,
+        ordinal: 1,
+        textEn: 'The word appears here.',
+        textZh: '词出现在这里。',
+        examNo: null,
+      ),
+      Sentence(
+        key: _twoSentenceS02,
+        ordinal: 2,
+        textEn: 'Another word appears later.',
+        textZh: '另一个词稍后出现。',
+        examNo: null,
+      ),
+    ],
+  },
+  gaps: const [],
+  options: const [],
+);
+
 class _MultiContentRepository implements ContentRepository {
   _MultiContentRepository(List<PassageContent> contents)
     : _byKey = {for (final content in contents) content.passage.key: content},
@@ -457,6 +511,64 @@ void main() {
     expect(find.text('原文无法定位，请回到正文重新查询'), findsOneWidget);
     expect(find.byKey(const ValueKey('explanation-sheet')), findsNothing);
     expect(gateway.requests, isEmpty);
+  });
+
+  testWidgets('stale 生词显示实心星，移除后列表实时更新', (tester) async {
+    await setup();
+    final a = _entry();
+    await vocabularyRepository.save(a);
+    await pumpVocabulary(tester);
+    expect(item(a.id), findsOneWidget);
+
+    await tester.tap(item(a.id));
+    await tester.pumpAndSettle();
+
+    final star = find.byKey(const ValueKey('explanation-star'));
+    expect(find.byIcon(Icons.star), findsOneWidget);
+    expect(tester.widget<IconButton>(star).onPressed, isNotNull);
+
+    await tester.tap(star);
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.star_border), findsOneWidget);
+    expect(vocabularyRepository.entries, isEmpty);
+
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+    expect(item(a.id), findsNothing);
+  });
+
+  testWidgets('偏移失效时按句键回退，不会取到前一句的同词', (tester) async {
+    await setup(contents: [_contentTwoSentences()]);
+    const entry = VocabularyEntry(
+      id: 'vocab-second-sentence',
+      passageKey: _passageA,
+      paragraphKey: _twoSentenceParagraph,
+      sentenceKey: _twoSentenceS02,
+      selectedText: 'appears',
+      normalizedText: 'appears',
+      startOffset: 0,
+      endOffset: 0,
+      status: VocabularyStatus.learning,
+      contentVersion: 'test',
+      createdAt: 1,
+      updatedAt: 1,
+    );
+    await vocabularyRepository.save(entry);
+    await pumpVocabulary(tester);
+
+    await tester.tap(item(entry.id));
+    await tester.pumpAndSettle();
+
+    final quote = tester.widget<Text>(
+      find.byKey(const ValueKey('explanation-sentence-text')),
+    );
+    final text = quote.textSpan!.toPlainText();
+    expect(text, contains('Another word appears later.'));
+    expect(text, isNot(contains('The word appears here.')));
+
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('点击条目打开同一释义弹层并命中缓存', (tester) async {

@@ -17,12 +17,12 @@ import 'fakes.dart';
 void main() {
   late ProgressDatabase db;
   late InMemorySecretStore secrets;
-  late AiConfigRepositoryImpl repository;
+  late DriftAiConfigRepository repository;
 
   setUp(() {
     db = ProgressDatabase(NativeDatabase.memory());
     secrets = InMemorySecretStore();
-    repository = AiConfigRepositoryImpl(db, secrets);
+    repository = DriftAiConfigRepository(db, secrets);
   });
 
   tearDown(() async {
@@ -157,7 +157,7 @@ void main() {
     expect(find.byKey(Key('api-config-card-active-${first.id}')), findsNothing);
     expect((await repository.getActiveConfig())?.id, second.id);
 
-    final reopened = AiConfigRepositoryImpl(db, secrets);
+    final reopened = DriftAiConfigRepository(db, secrets);
     expect((await reopened.getActiveConfig())?.id, second.id);
     expect((await reopened.loadActive())?.apiKey, 'sk-second');
   });

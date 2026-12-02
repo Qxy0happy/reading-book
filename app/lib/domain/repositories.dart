@@ -31,11 +31,7 @@ abstract interface class ProgressRepository {
 }
 
 abstract interface class AiConfigRepository {
-  Stream<List<AiConfig>> watchConfigs();
-
   Future<List<AiConfig>> listConfigs();
-
-  Stream<AiConfig?> watchActiveConfig();
 
   Future<AiConfig?> getActiveConfig();
 
@@ -51,11 +47,7 @@ abstract interface class AiConfigRepository {
 }
 
 abstract interface class ExplanationCacheRepository {
-  Future<Explanation?> find({
-    required String passageKey,
-    required String sentenceKey,
-    required String normalizedText,
-  });
+  Future<Explanation?> find(ExplanationKey key);
 
   Stream<List<Explanation>> watchAll();
 
@@ -69,24 +61,14 @@ abstract interface class VocabularyRepository {
 
   Future<List<VocabularyEntry>> listAll();
 
-  Future<VocabularyEntry?> find({
-    required String passageKey,
-    required String sentenceKey,
-    required String normalizedText,
-  });
+  Future<VocabularyEntry?> find(ExplanationKey key);
 
   Future<void> save(VocabularyEntry entry);
 
-  Future<void> remove({
-    required String passageKey,
-    required String sentenceKey,
-    required String normalizedText,
-  });
+  Future<void> remove(ExplanationKey key);
 
   Future<void> setStatus({
-    required String passageKey,
-    required String sentenceKey,
-    required String normalizedText,
+    required ExplanationKey key,
     required VocabularyStatus status,
   });
 }

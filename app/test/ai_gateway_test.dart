@@ -451,6 +451,34 @@ void main() {
       );
     });
 
+    test('SSE 流在 [DONE] 前结束按格式错误处理', () async {
+      final client = MockClient.streaming(
+        (_, _) async => http.StreamedResponse(
+          Stream.value(
+            utf8.encode(
+              'data: {"choices":[{"delta":{"content":"词条原形：word"}}]}\n\n',
+            ),
+          ),
+          200,
+          headers: {'content-type': 'text/event-stream'},
+        ),
+      );
+
+      await expectLater(
+        stream(AiGateway(clientFactory: () => client)),
+        emitsInOrder([
+          isA<AiContentDelta>(),
+          emitsError(
+            isA<AiException>().having(
+              (error) => error.kind,
+              'kind',
+              AiErrorKind.format,
+            ),
+          ),
+        ]),
+      );
+    });
+
     test('连接超时映射为 timeout', () async {
       final pending = Completer<http.StreamedResponse>();
       final client = MockClient.streaming((_, _) => pending.future);

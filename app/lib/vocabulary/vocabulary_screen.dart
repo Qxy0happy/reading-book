@@ -40,8 +40,8 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
 
   String get _contentVersion => widget.dependencies.contentVersion;
 
-  String _entryKey(VocabularyEntry entry) =>
-      '${entry.passageKey}\u0000${entry.sentenceKey}\u0000${entry.normalizedText}';
+  ExplanationKey _entryKey(VocabularyEntry entry) =>
+      ExplanationKey.fromVocabularyEntry(entry);
 
   String _sourceLabel(
     String passageKey,
@@ -74,9 +74,7 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
   ) async {
     try {
       await widget.dependencies.vocabularyRepository.setStatus(
-        passageKey: entry.passageKey,
-        sentenceKey: entry.sentenceKey,
-        normalizedText: entry.normalizedText,
+        key: _entryKey(entry),
         status: status,
       );
     } catch (error) {
@@ -146,9 +144,16 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
       paragraph: paragraph,
       sentences: sentences,
     );
-    final info =
-        mapper.infoForRange(start: entry.startOffset, end: entry.endOffset) ??
-        mapper.infoForText(entry.selectedText);
+    final direct = mapper.infoForRange(
+      start: entry.startOffset,
+      end: entry.endOffset,
+    );
+    final info = direct != null && direct.sentenceKey == entry.sentenceKey
+        ? direct
+        : mapper.infoForText(
+            entry.selectedText,
+            sentenceKey: entry.sentenceKey,
+          );
     if (info == null) {
       _showUnlocatable(entry);
       return;
@@ -222,11 +227,7 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
                   final caches = {
                     for (final cache
                         in cacheSnapshot.data ?? const <Explanation>[])
-                      _entryKeyOf(
-                        cache.passageKey,
-                        cache.sentenceKey,
-                        cache.normalizedText,
-                      ): cache,
+                      ExplanationKey.fromExplanation(cache): cache,
                   };
                   return _buildBody(entries, caches, summaries);
                 },
@@ -238,15 +239,9 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
     );
   }
 
-  String _entryKeyOf(
-    String passageKey,
-    String sentenceKey,
-    String normalizedText,
-  ) => '$passageKey\u0000$sentenceKey\u0000$normalizedText';
-
   Widget _buildBody(
     List<VocabularyEntry> entries,
-    Map<String, Explanation> caches,
+    Map<ExplanationKey, Explanation> caches,
     Map<String, PassageSummary> summaries,
   ) {
     final presentKeys = <String>{for (final entry in entries) entry.passageKey};
@@ -293,7 +288,7 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
             onChanged: (value) => setState(() => _search = value),
             decoration: const InputDecoration(
               prefixIcon: Icon(Icons.search),
-              hintText: '搜索词条、查询词或释义',
+              hintText: '搜索词条原形、查询词或语境释义',
               border: OutlineInputBorder(),
               isDense: true,
             ),

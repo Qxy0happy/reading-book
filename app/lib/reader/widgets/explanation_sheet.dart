@@ -442,9 +442,67 @@ class _StatusBody extends StatelessWidget {
       case ExplanationPhase.streaming:
       case ExplanationPhase.completed:
       case ExplanationPhase.cacheHit:
-      case ExplanationPhase.stale:
         return _Sections(controller: controller);
+      case ExplanationPhase.stale:
+        return _Stale(
+          controller: controller,
+          onOpenApiSettings: onOpenApiSettings,
+        );
     }
+  }
+}
+
+class _Stale extends StatelessWidget {
+  const _Stale({required this.controller, required this.onOpenApiSettings});
+
+  final ExplanationController controller;
+  final VoidCallback onOpenApiSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      key: const ValueKey('explanation-stale'),
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.history_toggle_off,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  controller.errorMessage ?? '缓存已失效',
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            children: [
+              FilledButton(
+                key: const ValueKey('explanation-stale-regenerate'),
+                onPressed: controller.canRegenerate
+                    ? () => controller.regenerate()
+                    : null,
+                child: const Text('重新生成'),
+              ),
+              if (!controller.hasUsableConfig)
+                TextButton(
+                  onPressed: onOpenApiSettings,
+                  child: const Text('配置 API 方案'),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }
 

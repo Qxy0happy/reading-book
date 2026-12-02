@@ -30,6 +30,7 @@ class ExplanationController extends ChangeNotifier {
     required this.contentVersion,
     this.cacheRepository,
     this.vocabularyRepository,
+    this.entry,
     this.cachedOnly = false,
   });
 
@@ -39,6 +40,9 @@ class ExplanationController extends ChangeNotifier {
   final String contentVersion;
   final ExplanationCacheRepository? cacheRepository;
   final VocabularyRepository? vocabularyRepository;
+
+  /// 由生词本条目打开时传入；缓存缺失/过期时进入 stale，重新生成成功后同步条目。
+  final VocabularyEntry? entry;
 
   /// 由生词下划线点击打开时为 true：只查缓存，不自动发起请求。
   final bool cachedOnly;
@@ -77,7 +81,7 @@ class ExplanationController extends ChangeNotifier {
       (phase == ExplanationPhase.cacheHit ||
           phase == ExplanationPhase.completed);
 
-  /// 只有已存在完整结果（缓存命中或本次生成完成）时才允许重新生成。
+  /// 生词本 stale 时也允许重新生成；cachedOnly（下划线点击）始终不允许。
   bool get canRegenerate =>
       !_disposed &&
       !isStreaming &&
@@ -86,7 +90,8 @@ class ExplanationController extends ChangeNotifier {
       _active != null &&
       query.sentenceKey.isNotEmpty &&
       (phase == ExplanationPhase.cacheHit ||
-          phase == ExplanationPhase.completed);
+          phase == ExplanationPhase.completed ||
+          phase == ExplanationPhase.stale);
 
   String get _fallbackLemma {
     final normalized = query.normalizedText.trim();
@@ -117,6 +122,13 @@ class ExplanationController extends ChangeNotifier {
       _notify();
       // 只为判断能否重新生成而探测方案，不发起请求，也不影响缓存展示。
       await _probeConfig();
+      return;
+    }
+    if (entry != null) {
+      // 生词本条目：缺失/过期都不自动请求，只探测方案以启用「重新生成」。
+      await _probeConfig();
+      if (_disposed) return;
+      _setStale(cached == null ? '缓存已失效' : '内容已更新');
       return;
     }
     if (cachedOnly) {
@@ -420,6 +432,31 @@ class ExplanationController extends ChangeNotifier {
         if (_disposed) return;
         _setError('无法写入释义缓存：$error');
         return;
+      }
+    }
+    if (_disposed) return;
+
+    final currentEntry = entry;
+    final vocabulary = vocabularyRepository;
+    if (currentEntry != null && vocabulary != null) {
+      final normalized = query.normalizedText.trim();
+      if (normalized.isNotEmpty && normalized != currentEntry.normalizedText) {
+        debugPrint(
+          '生词重新生成的查询词与条目键不一致，保留原条目键：'
+          '${currentEntry.normalizedText} != $normalized',
+        );
+      }
+      try {
+        await vocabulary.save(
+          currentEntry.copyWith(
+            startOffset: query.startOffset,
+            endOffset: query.endOffset,
+            contentVersion: contentVersion,
+            updatedAt: DateTime.now().millisecondsSinceEpoch,
+          ),
+        );
+      } catch (error) {
+        debugPrint('更新生词偏移失败：$error');
       }
     }
     if (_disposed) return;

@@ -1,9 +1,13 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../ai/ai_gateway.dart';
 import '../domain/models.dart';
 import '../domain/repositories.dart';
 import '../settings/settings_controller.dart';
+import '../update/update_controller.dart';
+import '../update/update_section.dart';
 import 'api_config_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -12,11 +16,13 @@ class SettingsScreen extends StatelessWidget {
     required this.controller,
     this.aiConfigRepository,
     this.aiGateway,
+    this.updateController,
   });
 
   final SettingsController controller;
   final AiConfigRepository? aiConfigRepository;
   final AiGateway? aiGateway;
+  final UpdateController? updateController;
 
   @override
   Widget build(BuildContext context) {
@@ -122,6 +128,12 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+              ],
+              if (updateController != null && Platform.isAndroid) ...[
+                const SizedBox(height: 24),
+                _SectionLabel('关于与更新'),
+                const SizedBox(height: 8),
+                UpdateSection(controller: updateController!),
               ],
             ],
           ),

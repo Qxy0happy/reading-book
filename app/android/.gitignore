@@ -7,8 +7,9 @@ gradle-wrapper.jar
 GeneratedPluginRegistrant.java
 .cxx/
 
-# Remember to never publicly share your keystore.
-# See https://flutter.dev/to/reference-keystore
+# The release keystore is intentionally public; see docs/adr/0004.
 key.properties
 **/*.keystore
 **/*.jks
+!key.properties
+!app/readingbook-release.jks

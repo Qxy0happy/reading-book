@@ -24,11 +24,12 @@ app/linux/flutter/ephemeral/
 .omp/
 app/.omp/
 
-# Android signing
-app/android/key.properties
+# Android signing: the release key is intentionally public; see docs/adr/0004.
 app/android/app/keystore.jks
 *.jks
 *.keystore
+!app/android/app/readingbook-release.jks
+!app/android/key.properties
 
 # Local data
 *.bak-*

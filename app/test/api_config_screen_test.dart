@@ -84,7 +84,7 @@ void main() {
     );
   });
 
-  testWidgets('新增方案保存后回到卡片列表且 Key 掩码不显示明文', (tester) async {
+  testWidgets('新增方案保存后回到卡片列表且不显示 Key 明文', (tester) async {
     await pumpScreen(tester);
     await openAddForm(tester);
 
@@ -94,8 +94,12 @@ void main() {
         matching: find.byType(TextField),
       ),
     );
-    expect(keyField.obscureText, isTrue);
-    expect(keyField.keyboardType, TextInputType.visiblePassword);
+    expect(keyField.obscureText, isFalse);
+    expect(keyField.keyboardType, TextInputType.text);
+    // 关闭建议会让引擎下发 VISIBLE_PASSWORD（含密码位），必须保持开启，
+    // 否则 Honor 安全输入法会接管并禁用粘贴。
+    expect(keyField.enableSuggestions, isTrue);
+    expect(keyField.autocorrect, isFalse);
     expect(keyField.controller?.text, isEmpty);
 
     await fillForm(tester);

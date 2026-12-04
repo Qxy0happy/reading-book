@@ -679,19 +679,23 @@ class _ApiConfigFormPageState extends State<_ApiConfigFormPage> {
             TextFormField(
               key: const Key('api-config-key'),
               controller: _keyController,
-              // 保持掩码，但使用 visible-password 输入类型，避免 Android
-              // 切到无粘贴/无建议的安全密码键盘。
-              keyboardType: TextInputType.visiblePassword,
-              obscureText: true,
+              // 不能使用 obscureText 或 visiblePassword：Flutter 会把密码位
+              //（TYPE_TEXT_VARIATION_PASSWORD，0x80）一并下发，Honor 等系统
+              // 安全输入法会切到 SecureIme，禁用粘贴与截图。普通文本输入类型
+              // 且 enableSuggestions 为 true 时才是 NORMAL 变体；保存后列表
+              // 仍只显示掩码。
+              keyboardType: TextInputType.text,
               autocorrect: false,
-              enableSuggestions: false,
+              enableSuggestions: true,
+              smartDashesType: SmartDashesType.disabled,
+              smartQuotesType: SmartQuotesType.disabled,
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(
                 labelText: 'API Key',
                 hintText: _configId == null
                     ? '新增方案时必填'
                     : '已保存 ••••••••（留空保持不变）',
-                helperText: '只写入系统安全存储，界面不显示明文。',
+                helperText: '只写入系统安全存储；编辑时可见，保存后仅显示掩码。',
               ),
               validator: _validateKey,
             ),

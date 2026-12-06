@@ -96,6 +96,11 @@ void main() {
     await tester.longPressAt(textRect.topLeft + const Offset(20, 12));
     await tester.pumpAndSettle();
     expect(find.text('解释'), findsOneWidget);
+    final toolbar = tester.widget<AdaptiveTextSelectionToolbar>(
+      find.byType(AdaptiveTextSelectionToolbar),
+    );
+    expect(toolbar.buttonItems, hasLength(1));
+    expect(toolbar.buttonItems!.single.label, '解释');
   });
 
   testWidgets('英文正文可选择，1–5 词同句时工具栏出现「解释」并回调', (tester) async {
@@ -165,6 +170,7 @@ void main() {
       end: 'One two three four five six'.length,
     );
     expect(find.text('解释'), findsNothing);
+    expect(find.byType(AdaptiveTextSelectionToolbar), findsNothing);
   });
 
   testWidgets('跨句选区不出现「解释」', (tester) async {
@@ -175,6 +181,7 @@ void main() {
       end: _text.indexOf('Second') + 'Second'.length,
     );
     expect(find.text('解释'), findsNothing);
+    expect(find.byType(AdaptiveTextSelectionToolbar), findsNothing);
   });
 
   testWidgets('不可映射的段落不出现「解释」', (tester) async {
@@ -195,6 +202,7 @@ void main() {
     expect(mapper.isMappable, isFalse);
     await _showToolbar(tester, start: 0, end: 'First'.length);
     expect(find.text('解释'), findsNothing);
+    expect(find.byType(AdaptiveTextSelectionToolbar), findsNothing);
   });
 
   testWidgets('中文译文不可选择，且区域点击可收起', (tester) async {

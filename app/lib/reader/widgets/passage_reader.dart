@@ -312,30 +312,28 @@ class _ParagraphBlockState extends State<ParagraphBlock> {
     BuildContext context,
     EditableTextState editableTextState,
   ) {
-    final items = List<ContextMenuButtonItem>.of(
-      editableTextState.contextMenuButtonItems,
-    );
     final selection = editableTextState.textEditingValue.selection;
-    if (selection.isValid && !selection.isCollapsed) {
-      final info = widget.selectionMapper.infoFor(
-        start: selection.start,
-        end: selection.end,
-      );
-      if (info != null) {
-        items.add(
-          ContextMenuButtonItem(
-            label: '解释',
-            onPressed: () {
-              editableTextState.hideToolbar();
-              widget.onExplain(info);
-            },
-          ),
-        );
-      }
+    if (!selection.isValid || selection.isCollapsed) {
+      return const SizedBox.shrink();
+    }
+    final info = widget.selectionMapper.infoFor(
+      start: selection.start,
+      end: selection.end,
+    );
+    if (info == null) {
+      return const SizedBox.shrink();
     }
     return AdaptiveTextSelectionToolbar.buttonItems(
       anchors: editableTextState.contextMenuAnchors,
-      buttonItems: items,
+      buttonItems: [
+        ContextMenuButtonItem(
+          label: '解释',
+          onPressed: () {
+            editableTextState.hideToolbar();
+            widget.onExplain(info);
+          },
+        ),
+      ],
     );
   }
 

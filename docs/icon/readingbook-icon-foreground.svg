@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>考研英语阅读本 adaptive icon foreground</title>
+  <desc>Transparent foreground layer for the Android adaptive icon. Artwork is scaled to the central 90% so it stays inside the adaptive-icon safe zone.</desc>
+  <g transform="translate(512 512) scale(0.9) translate(-512 -512)">
+    <g fill="#2A2620">
+      <path d="M465 194 H512 V320 C496 360 470 400 452 430 C436 458 420 510 412 550 C408 590 402 650 392 690 L392 702 V742 H226 V702 H272 Z"/>
+      <path d="M559 194 H512 V320 C528 360 554 400 572 430 C588 458 604 510 612 550 C616 590 622 650 632 690 L632 702 V742 H798 V702 H752 Z"/>
+      <path d="M404 420 C442 428 474 442 500 458 L500 494 C476 476 442 460 404 454 Z"/>
+      <path d="M620 420 C582 428 550 442 524 458 L524 494 C548 476 582 460 620 454 Z"/>
+      <path d="M500 458 H524 V637 H500 Z"/>
+      <path d="M384 594 C422 599 468 603 500 606 L524 606 C556 603 602 599 640 594 L640 630 C602 634 556 637 524 637 L500 637 C468 637 422 634 384 630 Z"/>
+    </g>
+    <path d="M362 814 Q512 800 662 782" fill="none" stroke="#B5493A" stroke-width="38" stroke-linecap="round"/>
+  </g>
+</svg>

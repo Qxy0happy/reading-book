@@ -1,5 +1,13 @@
 import 'package:flutter/foundation.dart';
 
+String? _meaningfulTitle(String? value) {
+  final title = value?.trim();
+  if (title == null || title.isEmpty || title == '.' || title == '。') {
+    return null;
+  }
+  return title;
+}
+
 enum ReaderTheme { paper, dark, eyeCare }
 
 extension ReaderThemeWire on ReaderTheme {
@@ -55,9 +63,10 @@ class PassageSummary {
   }
 
   bool get hasTitle =>
-      (titleZh?.isNotEmpty ?? false) || (titleEn?.isNotEmpty ?? false);
+      _meaningfulTitle(titleZh) != null || _meaningfulTitle(titleEn) != null;
 
-  String get displayTitle => titleZh ?? titleEn ?? label;
+  String get displayTitle =>
+      _meaningfulTitle(titleZh) ?? _meaningfulTitle(titleEn) ?? label;
 }
 
 @immutable
@@ -92,9 +101,10 @@ class Passage {
   }
 
   bool get hasTitle =>
-      (titleZh?.isNotEmpty ?? false) || (titleEn?.isNotEmpty ?? false);
+      _meaningfulTitle(titleZh) != null || _meaningfulTitle(titleEn) != null;
 
-  String get displayTitle => titleZh ?? titleEn ?? label;
+  String get displayTitle =>
+      _meaningfulTitle(titleZh) ?? _meaningfulTitle(titleEn) ?? label;
 }
 
 @immutable

@@ -49,6 +49,52 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+TITLE_SOURCES = {"heading", "source_note", "generated", "manual"}
+TITLE_LENGTH_WARNING = 28
+
+
+def _load_title_registry(path: Path, papers: list[PaperDraft]) -> dict[str, str]:
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise TypeError(f"title registry {path} must be a mapping")
+    if data.get("schema") != 1:
+        raise ValueError(
+            f"title registry {path}: unsupported schema {data.get('schema')!r}"
+        )
+    entries = data.get("titles")
+    if not isinstance(entries, dict):
+        raise TypeError(f"title registry {path}: titles must be a mapping")
+
+    expected = {passage.key for paper in papers for passage in paper.passages}
+    missing = expected - entries.keys()
+    extra = entries.keys() - expected
+    if missing:
+        raise ValueError(f"title registry {path}: missing keys {sorted(missing)}")
+    if extra:
+        raise ValueError(f"title registry {path}: unknown keys {sorted(extra)}")
+
+    registry: dict[str, str] = {}
+    for key in sorted(expected):
+        entry = entries[key]
+        if not isinstance(entry, dict):
+            raise TypeError(f"title registry {path}: {key} must be a mapping")
+        title = entry.get("title")
+        source = entry.get("source")
+        if not isinstance(title, str):
+            raise TypeError(f"title registry {path}: {key}.title must be a string")
+        if "\n" in title or "\r" in title:
+            raise ValueError(f"title registry {path}: {key}.title contains a newline")
+        normalized = " ".join(title.split())
+        if not normalized or normalized in {".", "。"}:
+            raise ValueError(
+                f"title registry {path}: {key}.title is empty or a placeholder"
+            )
+        if source not in TITLE_SOURCES:
+            raise ValueError(f"title registry {path}: {key}.source is {source!r}")
+        registry[key] = normalized
+    return registry
+
+
 def load_manifest(manifest_path: str | Path) -> tuple[dict[str, Any], list[PaperDraft]]:
     path = _resolve(manifest_path)
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -120,6 +166,17 @@ def load_manifest(manifest_path: str | Path) -> tuple[dict[str, Any], list[Paper
         papers.append(PaperDraft(year=year, code=code, title=title, passages=passages))
     if not papers:
         raise ValueError(f"manifest {path} has no papers")
+    titles_path = data.get("titles")
+    if titles_path is not None:
+        if not isinstance(titles_path, str) or not titles_path.strip():
+            raise TypeError(f"manifest {path}: titles must be a non-empty path string")
+        registry_path = Path(titles_path)
+        if not registry_path.is_absolute():
+            registry_path = path.parent / registry_path
+        registry = _load_title_registry(_resolve(registry_path), papers)
+        for paper in papers:
+            for passage in paper.passages:
+                passage.title_zh = registry[passage.key]
     return data, papers
 
 
@@ -242,6 +299,12 @@ def build_content_db(
                     source_path_set.add(_resolve(part["source_path"]))
                 for entry in part.get("passages", []):
                     source_path_set.add(_resolve(entry["source_path"]))
+        titles_path = manifest.get("titles")
+        if isinstance(titles_path, str) and titles_path.strip():
+            registry_path = Path(titles_path)
+            if not registry_path.is_absolute():
+                registry_path = manifest_file.parent / registry_path
+            source_path_set.add(_resolve(registry_path))
         source_paths = sorted(source_path_set)
         audit_basis = (
             manifest_file.read_bytes()
@@ -285,7 +348,13 @@ def build_content_db(
         asset_path.parent.mkdir(parents=True, exist_ok=True)
         asset_path.write_bytes(out.read_bytes())
 
-    issues = validate_content_db(out)
+    title_warnings = [
+        f"{passage.key}: title_zh has {len(passage.title_zh)} characters"
+        for paper in papers
+        for passage in paper.passages
+        if passage.title_zh and len(passage.title_zh) > TITLE_LENGTH_WARNING
+    ]
+    issues = title_warnings + validate_content_db(out)
     return BuildResult(
         out_path=out,
         sha256=_sha256(out),
@@ -327,6 +396,11 @@ def validate_content_db(db_path: str | Path) -> list[str]:
         if not passages:
             issues.append("no passages")
         for passage in passages:
+            title = passage["title_zh"]
+            if title is None or not title.strip() or title.strip() in {".", "。"}:
+                issues.append(f"{passage['key']}: missing title_zh")
+            elif "\n" in title or "\r" in title:
+                issues.append(f"{passage['key']}: title_zh contains a newline")
             paragraphs = conn.execute(
                 "SELECT * FROM paragraph WHERE passage_id = ? ORDER BY ordinal",
                 (passage["id"],),

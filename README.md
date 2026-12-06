@@ -5,7 +5,7 @@
 
 把考研英语一历年真题的阅读文章与资料译文整理成可离线阅读的 Flutter 应用（Android + Linux）。
 
-当前仓库包含 **2004–2025 年 Part A 共 88 篇的真实英文正文与资料译文**；Part B/C 仍在实施中。
+当前仓库包含 **2004–2025 年 Part A 共 88 篇的真实英文正文、中文篇目标题与资料译文**；Part B/C 仍在实施中。
 
 <img src="docs/screenshots/library.png" alt="Android 目录页：2004–2025 年 Part A" width="360">
 
@@ -13,7 +13,7 @@
 
 ## 内容与版权
 
-- `app/assets/content.sqlite` 包含 2004–2025 年 Part A 共 88 篇的英文正文、段落译文与句译文。
+- `app/assets/content.sqlite` 包含 2004–2025 年 Part A 共 88 篇的中文篇目标题、英文正文、段落译文与句译文。
 - 英文原文来自 Financial Times，中文译文来自黄皮书；版权归原权利人所有。仓库仅为个人学习与研究用途收录，不构成再分发许可。
 - **代码**采用 MIT；**内容**不适用 MIT，详见 [COPYRIGHT.md](COPYRIGHT.md)。
 - 权利人如希望移除内容，请通过 GitHub Issue 联系维护者。
@@ -66,7 +66,8 @@ uv run readingbook-validate
 
 - 默认 manifest 是 `config/manifest.sample.yaml`，源文件是 `config/sample-source.md`，用于开发与测试；生成到 `content/content.sqlite`。
 - 需要把构建结果复制到应用资源时，显式传入 `--app-assets ../app/assets/content.sqlite`。
-- `config/manifest.yaml` 指向本地真实资料路径，供已购买资料的用户自行扩展。
+- `config/manifest.yaml` 指向本地真实资料路径，供已购买资料的用户自行扩展；它通过 `titles: passage-titles.yaml` 引用篇目标题注册表。构建会校验 key 覆盖、空标题与占位符，新增篇目时必须同步补标题。
+- `config/passage-titles.yaml` 是 88 篇的篇目标题注册表，记录每条标题的来源（解析区标题、来源行括号或按正文生成）。
 - 流水线已实现 2004–2023 精讲册与 2024–2025 精编版的 Part A 抽取；Part B/C 仍在实施中。
 
 ## 发布

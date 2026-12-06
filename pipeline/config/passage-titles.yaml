@@ -1,0 +1,268 @@
+# 篇目标题注册表：key 与 manifest.yaml 的 passage key 一致。
+# source: heading=黄皮书解析区 Text 标题；source_note=来源行括号；generated=按正文生成。
+schema: 1
+titles:
+  2004-A-T1:
+    title: "个人求职搜索代理的利与弊"
+    source: generated
+  2004-A-T2:
+    title: "字母顺序背后的隐形歧视"
+    source: generated
+  2004-A-T3:
+    title: "经济放缓下的消费者信心"
+    source: generated
+  2004-A-T4:
+    title: "美国教育中的反智主义"
+    source: generated
+  2005-A-T1:
+    title: "卷尾猴同样具有公平感"
+    source: generated
+  2005-A-T2:
+    title: "全球变暖与科学的不确定性"
+    source: generated
+  2005-A-T3:
+    title: "梦境是大脑的情绪调节器"
+    source: generated
+  2005-A-T4:
+    title: "正式英语为何走向衰落"
+    source: generated
+  2006-A-T1:
+    title: "美国社会强大的同化力"
+    source: generated
+  2006-A-T2:
+    title: "莎士比亚故乡的旅游经济之争"
+    source: generated
+  2006-A-T3:
+    title: "海洋大型鱼类的灭绝危机"
+    source: generated
+  2006-A-T4:
+    title: "艺术为何偏爱负面情绪"
+    source: generated
+  2007-A-T1:
+    title: "人的成就取决于后天培养而非先天遗传"
+    source: heading
+  2007-A-T2:
+    title: "智力测试不能全面体现人智力的高低和实际能力的强弱"
+    source: heading
+  2007-A-T3:
+    title: "美国中产阶级家庭身处悬崖边缘：经济风险在增加"
+    source: heading
+  2007-A-T4:
+    title: "公司数据管理的重要性"
+    source: heading
+  2008-A-T1:
+    title: "女性更容易受到压力带来的负面影响"
+    source: heading
+  2008-A-T2:
+    title: "科学出版新方式：在线出版"
+    source: heading
+  2008-A-T3:
+    title: "美国人的身高已达基因极限"
+    source: heading
+  2008-A-T4:
+    title: "美国开国元勋们对奴隶制的复杂态度"
+    source: heading
+  2009-A-T1:
+    title: "培养新习惯可促进创新思维"
+    source: heading
+  2009-A-T2:
+    title: "DNA 检测及其存在的问题"
+    source: heading
+  2009-A-T3:
+    title: "全球工人的教育"
+    source: source_note
+  2009-A-T4:
+    title: "新英格兰早期的精神文化生活"
+    source: heading
+  2010-A-T1:
+    title: "报纸艺术评论的衰落"
+    source: heading
+  2010-A-T2:
+    title: "商业方法专利受到潜在法律威胁"
+    source: heading
+  2010-A-T3:
+    title: "社会流行潮的传播"
+    source: heading
+  2010-A-T4:
+    title: "会计准则制定者被迁怒"
+    source: heading
+  2011-A-T1:
+    title: "古典音乐面临挑战"
+    source: heading
+  2011-A-T2:
+    title: "高层管理人员正在纷纷裸辞"
+    source: heading
+  2011-A-T3:
+    title: "新媒介给营销传播带来的机遇和风险"
+    source: heading
+  2011-A-T4:
+    title: "提倡理性的育儿幸福观"
+    source: heading
+  2012-A-T1:
+    title: "同侪压力的作用"
+    source: heading
+  2012-A-T2:
+    title: "佛蒙特州扬基核电厂厂主必须履行承诺"
+    source: heading
+  2012-A-T3:
+    title: "科学发现声明的取信过程"
+    source: heading
+  2012-A-T4:
+    title: "公共部门改革最大的障碍是工会"
+    source: heading
+  2013-A-T1:
+    title: "快时尚：廉价服饰，高昂代价"
+    source: heading
+  2013-A-T2:
+    title: "微软与隐私：信息追踪的改变"
+    source: source_note
+  2013-A-T3:
+    title: "人类拥有光明未来"
+    source: heading
+  2013-A-T4:
+    title: "最高法院对亚利桑那州移民法的裁定"
+    source: heading
+  2014-A-T1:
+    title: "奥斯本新政：新野蛮主义"
+    source: heading
+  2014-A-T2:
+    title: "美国律师：被指控罪名成立"
+    source: source_note
+  2014-A-T3:
+    title: "科学界涌现新奖项"
+    source: heading
+  2014-A-T4:
+    title: "非人文教育与《问题的核心》"
+    source: heading
+  2015-A-T1:
+    title: "欧洲王室是否行将就木？"
+    source: heading
+  2015-A-T2:
+    title: "最高法院应该开始为智能手机制定隐私保护条例"
+    source: heading
+  2015-A-T3:
+    title: "《科学》加入论文统计审查行动"
+    source: source_note
+  2015-A-T4:
+    title: "从“电话窃听案”看公共生活中的“道德目的缺失现象”"
+    source: heading
+  2016-A-T1:
+    title: "时尚业的身材典范面临挑战"
+    source: heading
+  2016-A-T2:
+    title: "英国乡村亟待各派政治力量联合起来加以保护"
+    source: heading
+  2016-A-T3:
+    title: "光环效应：行善策略能在企业被诉时有所助益"
+    source: heading
+  2016-A-T4:
+    title: "让纸质版报纸成为一种奢侈品"
+    source: heading
+  2017-A-T1:
+    title: "美国机场安检大排长龙"
+    source: heading
+  2017-A-T2:
+    title: "如何解决莫纳克亚山上的望远镜纷争"
+    source: heading
+  2017-A-T3:
+    title: "GDP 不能衡量民生福祉"
+    source: heading
+  2017-A-T4:
+    title: "美最高法院推翻前弗吉尼亚州州长贪腐定罪判决"
+    source: heading
+  2018-A-T1:
+    title: "机器人 vs 中产阶级"
+    source: heading
+  2018-A-T2:
+    title: "网络信息分享中审辨式思维技能的提升"
+    source: heading
+  2018-A-T3:
+    title: "科技巨头涉足医疗领域引发的问题"
+    source: heading
+  2018-A-T4:
+    title: "USPS 需要的不只是权宜之计"
+    source: heading
+  2019-A-T1:
+    title: "耐心是一种企业美德"
+    source: heading
+  2019-A-T2:
+    title: "大学“成绩宽恕”的兴起"
+    source: heading
+  2019-A-T3:
+    title: "纵然没有良知，AI 也可以有价值观"
+    source: source_note
+  2019-A-T4:
+    title: "美最高法院裁定各州可强制电商代收销售税"
+    source: heading
+  2020-A-T1:
+    title: "“文化之镇”？值得一试"
+    source: heading
+  2020-A-T2:
+    title: "卫报评学术出版：糟糕的资本主义"
+    source: heading
+  2020-A-T3:
+    title: "董事会性别配额制强化特权"
+    source: heading
+  2020-A-T4:
+    title: "法国开创数字服务税先河"
+    source: heading
+  2021-A-T1:
+    title: "火车票价一涨再涨，乘客终将忍无可忍"
+    source: heading
+  2021-A-T2:
+    title: "印尼的扶贫计划有助于减缓森林砍伐"
+    source: heading
+  2021-A-T3:
+    title: "维多利亚时期的人拍照不笑是个谣言"
+    source: heading
+  2021-A-T4:
+    title: "国会需赋权 FCC，确保实施网络中立"
+    source: heading
+  2022-A-T1:
+    title: "当塑料弥足珍贵之时"
+    source: heading
+  2022-A-T2:
+    title: "大学学位不能定义 Z 世代"
+    source: heading
+  2022-A-T3:
+    title: "艺术与科学的联姻不应止于传播科学"
+    source: heading
+  2022-A-T4:
+    title: "不正当解雇法不应适用于高薪员工"
+    source: heading
+  2023-A-T1:
+    title: "学校面临加强环境教育的呼声"
+    source: heading
+  2023-A-T2:
+    title: "短租兴起引发住房危机？"
+    source: heading
+  2023-A-T3:
+    title: "书店和出版商的战争中没有谁是赢家"
+    source: heading
+  2023-A-T4:
+    title: "引用成了科学界的“通货”"
+    source: heading
+  2024-A-T1:
+    title: "古罗马钉子的“价格”之于“价值”的启示"
+    source: heading
+  2024-A-T2:
+    title: "狩猎采集者对养育快乐儿童的启示"
+    source: heading
+  2024-A-T3:
+    title: "艺术家打响了对 AI 文生图技术的反击战"
+    source: heading
+  2024-A-T4:
+    title: "保护美国重要湿地必须继续成为联邦的头等大事"
+    source: heading
+  2025-A-T1:
+    title: "采用“排练室”法教授莎剧可助力小学生学英语"
+    source: heading
+  2025-A-T2:
+    title: "研究产生的碳排放是我们了解世界所必须付出的代价"
+    source: heading
+  2025-A-T3:
+    title: "盗版流媒体：好莱坞的新威胁"
+    source: heading
+  2025-A-T4:
+    title: "数字信息的保存挑战"
+    source: heading

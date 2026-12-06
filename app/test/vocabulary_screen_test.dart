@@ -693,4 +693,18 @@ void main() {
 
     expect(find.byType(VocabularyScreen), findsOneWidget);
   });
+
+  testWidgets('目录页展示中文篇目标题', (tester) async {
+    await setup();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(ReaderTheme.paper),
+        home: LibraryScreen(dependencies: dependencies),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('篇目 2024'), findsOneWidget);
+    expect(find.text('篇目 2023'), findsOneWidget);
+  });
 }

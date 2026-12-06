@@ -7,8 +7,9 @@ import 'package:readingbook/settings/settings_controller.dart';
 import 'package:readingbook/shared/theme.dart';
 
 import 'fakes.dart';
+import 'question_fixtures.dart';
 
-PassageContent _sampleContent() {
+PassageContent _sampleContent({List<Question> questions = const []}) {
   const paragraphs = [
     Paragraph(
       key: '2024-A-T1-P01',
@@ -71,13 +72,15 @@ PassageContent _sampleContent() {
     },
     gaps: const [],
     options: const [],
+    questions: questions,
   );
 }
 
 Future<(FakeProgressRepository, SettingsController)> _pumpReader(
-  WidgetTester tester,
-) async {
-  final contentRepository = FakeContentRepository(_sampleContent());
+  WidgetTester tester, {
+  PassageContent? content,
+}) async {
+  final contentRepository = FakeContentRepository(content ?? _sampleContent());
   final progressRepository = FakeProgressRepository();
   final settingsController = SettingsController(progressRepository);
   await settingsController.load();
@@ -92,6 +95,7 @@ Future<(FakeProgressRepository, SettingsController)> _pumpReader(
     aiConfigRepository: FakeAiConfigRepository(),
     explanationCacheRepository: FakeExplanationCacheRepository(),
     vocabularyRepository: FakeVocabularyRepository(),
+    questionChatRepository: FakeQuestionChatRepository(),
     aiGateway: FakeAiGateway(),
     dispose: () async {},
   );
@@ -228,5 +232,21 @@ void main() {
     await tester.tap(find.byTooltip('取消书签'));
     await tester.pumpAndSettle();
     expect(progressRepository.bookmarks, isEmpty);
+  });
+
+  testWidgets('有题目时显示题目入口并打开题目页', (tester) async {
+    await _pumpReader(
+      tester,
+      content: _sampleContent(questions: [questionFixture()]),
+    );
+
+    final entry = find.byKey(const ValueKey('reader-open-questions'));
+    expect(entry, findsOneWidget);
+
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+
+    expect(find.text('21. What is the main idea?'), findsOneWidget);
+    expect(find.byKey(const ValueKey('question-reveal-21')), findsOneWidget);
   });
 }

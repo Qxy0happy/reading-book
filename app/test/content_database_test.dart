@@ -40,6 +40,17 @@ void main() {
         expect(paragraph.textZh, isNotEmpty);
         expect(content.sentencesFor(paragraph.key), isNotEmpty);
       }
+
+      expect(content.questions, hasLength(5));
+      expect(content.questions.first.number, 21);
+      expect(content.questions.first.answerKey, 'D');
+      for (final question in content.questions) {
+        expect(question.stemEn, isNotEmpty);
+        expect(question.options, hasLength(4));
+        expect(question.answerKey, matches(RegExp(r'^[A-D]$')));
+        expect(question.explanation, isNotNull);
+        expect(question.explanation, isNotEmpty);
+      }
     } finally {
       await db.close();
       await tempDir.delete(recursive: true);

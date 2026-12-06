@@ -3165,6 +3165,480 @@ class VocabularyEntryTableCompanion
   }
 }
 
+class $QuestionChatMessageTableTable extends QuestionChatMessageTable
+    with TableInfo<$QuestionChatMessageTableTable, QuestionChatMessageRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $QuestionChatMessageTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _passageKeyMeta = const VerificationMeta(
+    'passageKey',
+  );
+  @override
+  late final GeneratedColumn<String> passageKey = GeneratedColumn<String>(
+    'passage_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _questionNumberMeta = const VerificationMeta(
+    'questionNumber',
+  );
+  @override
+  late final GeneratedColumn<int> questionNumber = GeneratedColumn<int>(
+    'question_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _roleMeta = const VerificationMeta('role');
+  @override
+  late final GeneratedColumn<String> role = GeneratedColumn<String>(
+    'role',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _contentMeta = const VerificationMeta(
+    'content',
+  );
+  @override
+  late final GeneratedColumn<String> content = GeneratedColumn<String>(
+    'content',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _modelNameMeta = const VerificationMeta(
+    'modelName',
+  );
+  @override
+  late final GeneratedColumn<String> modelName = GeneratedColumn<String>(
+    'model_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    passageKey,
+    questionNumber,
+    role,
+    content,
+    modelName,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'question_chat_message';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<QuestionChatMessageRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('passage_key')) {
+      context.handle(
+        _passageKeyMeta,
+        passageKey.isAcceptableOrUnknown(data['passage_key']!, _passageKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_passageKeyMeta);
+    }
+    if (data.containsKey('question_number')) {
+      context.handle(
+        _questionNumberMeta,
+        questionNumber.isAcceptableOrUnknown(
+          data['question_number']!,
+          _questionNumberMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_questionNumberMeta);
+    }
+    if (data.containsKey('role')) {
+      context.handle(
+        _roleMeta,
+        role.isAcceptableOrUnknown(data['role']!, _roleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_roleMeta);
+    }
+    if (data.containsKey('content')) {
+      context.handle(
+        _contentMeta,
+        content.isAcceptableOrUnknown(data['content']!, _contentMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_contentMeta);
+    }
+    if (data.containsKey('model_name')) {
+      context.handle(
+        _modelNameMeta,
+        modelName.isAcceptableOrUnknown(data['model_name']!, _modelNameMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  QuestionChatMessageRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return QuestionChatMessageRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      passageKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}passage_key'],
+      )!,
+      questionNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}question_number'],
+      )!,
+      role: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}role'],
+      )!,
+      content: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content'],
+      )!,
+      modelName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}model_name'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $QuestionChatMessageTableTable createAlias(String alias) {
+    return $QuestionChatMessageTableTable(attachedDatabase, alias);
+  }
+}
+
+class QuestionChatMessageRow extends DataClass
+    implements Insertable<QuestionChatMessageRow> {
+  final String id;
+  final String passageKey;
+  final int questionNumber;
+  final String role;
+  final String content;
+  final String? modelName;
+  final int createdAt;
+  const QuestionChatMessageRow({
+    required this.id,
+    required this.passageKey,
+    required this.questionNumber,
+    required this.role,
+    required this.content,
+    this.modelName,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['passage_key'] = Variable<String>(passageKey);
+    map['question_number'] = Variable<int>(questionNumber);
+    map['role'] = Variable<String>(role);
+    map['content'] = Variable<String>(content);
+    if (!nullToAbsent || modelName != null) {
+      map['model_name'] = Variable<String>(modelName);
+    }
+    map['created_at'] = Variable<int>(createdAt);
+    return map;
+  }
+
+  QuestionChatMessageTableCompanion toCompanion(bool nullToAbsent) {
+    return QuestionChatMessageTableCompanion(
+      id: Value(id),
+      passageKey: Value(passageKey),
+      questionNumber: Value(questionNumber),
+      role: Value(role),
+      content: Value(content),
+      modelName: modelName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(modelName),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory QuestionChatMessageRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return QuestionChatMessageRow(
+      id: serializer.fromJson<String>(json['id']),
+      passageKey: serializer.fromJson<String>(json['passageKey']),
+      questionNumber: serializer.fromJson<int>(json['questionNumber']),
+      role: serializer.fromJson<String>(json['role']),
+      content: serializer.fromJson<String>(json['content']),
+      modelName: serializer.fromJson<String?>(json['modelName']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'passageKey': serializer.toJson<String>(passageKey),
+      'questionNumber': serializer.toJson<int>(questionNumber),
+      'role': serializer.toJson<String>(role),
+      'content': serializer.toJson<String>(content),
+      'modelName': serializer.toJson<String?>(modelName),
+      'createdAt': serializer.toJson<int>(createdAt),
+    };
+  }
+
+  QuestionChatMessageRow copyWith({
+    String? id,
+    String? passageKey,
+    int? questionNumber,
+    String? role,
+    String? content,
+    Value<String?> modelName = const Value.absent(),
+    int? createdAt,
+  }) => QuestionChatMessageRow(
+    id: id ?? this.id,
+    passageKey: passageKey ?? this.passageKey,
+    questionNumber: questionNumber ?? this.questionNumber,
+    role: role ?? this.role,
+    content: content ?? this.content,
+    modelName: modelName.present ? modelName.value : this.modelName,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  QuestionChatMessageRow copyWithCompanion(
+    QuestionChatMessageTableCompanion data,
+  ) {
+    return QuestionChatMessageRow(
+      id: data.id.present ? data.id.value : this.id,
+      passageKey: data.passageKey.present
+          ? data.passageKey.value
+          : this.passageKey,
+      questionNumber: data.questionNumber.present
+          ? data.questionNumber.value
+          : this.questionNumber,
+      role: data.role.present ? data.role.value : this.role,
+      content: data.content.present ? data.content.value : this.content,
+      modelName: data.modelName.present ? data.modelName.value : this.modelName,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuestionChatMessageRow(')
+          ..write('id: $id, ')
+          ..write('passageKey: $passageKey, ')
+          ..write('questionNumber: $questionNumber, ')
+          ..write('role: $role, ')
+          ..write('content: $content, ')
+          ..write('modelName: $modelName, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    passageKey,
+    questionNumber,
+    role,
+    content,
+    modelName,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is QuestionChatMessageRow &&
+          other.id == this.id &&
+          other.passageKey == this.passageKey &&
+          other.questionNumber == this.questionNumber &&
+          other.role == this.role &&
+          other.content == this.content &&
+          other.modelName == this.modelName &&
+          other.createdAt == this.createdAt);
+}
+
+class QuestionChatMessageTableCompanion
+    extends UpdateCompanion<QuestionChatMessageRow> {
+  final Value<String> id;
+  final Value<String> passageKey;
+  final Value<int> questionNumber;
+  final Value<String> role;
+  final Value<String> content;
+  final Value<String?> modelName;
+  final Value<int> createdAt;
+  final Value<int> rowid;
+  const QuestionChatMessageTableCompanion({
+    this.id = const Value.absent(),
+    this.passageKey = const Value.absent(),
+    this.questionNumber = const Value.absent(),
+    this.role = const Value.absent(),
+    this.content = const Value.absent(),
+    this.modelName = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  QuestionChatMessageTableCompanion.insert({
+    required String id,
+    required String passageKey,
+    required int questionNumber,
+    required String role,
+    required String content,
+    this.modelName = const Value.absent(),
+    required int createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       passageKey = Value(passageKey),
+       questionNumber = Value(questionNumber),
+       role = Value(role),
+       content = Value(content),
+       createdAt = Value(createdAt);
+  static Insertable<QuestionChatMessageRow> custom({
+    Expression<String>? id,
+    Expression<String>? passageKey,
+    Expression<int>? questionNumber,
+    Expression<String>? role,
+    Expression<String>? content,
+    Expression<String>? modelName,
+    Expression<int>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (passageKey != null) 'passage_key': passageKey,
+      if (questionNumber != null) 'question_number': questionNumber,
+      if (role != null) 'role': role,
+      if (content != null) 'content': content,
+      if (modelName != null) 'model_name': modelName,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  QuestionChatMessageTableCompanion copyWith({
+    Value<String>? id,
+    Value<String>? passageKey,
+    Value<int>? questionNumber,
+    Value<String>? role,
+    Value<String>? content,
+    Value<String?>? modelName,
+    Value<int>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return QuestionChatMessageTableCompanion(
+      id: id ?? this.id,
+      passageKey: passageKey ?? this.passageKey,
+      questionNumber: questionNumber ?? this.questionNumber,
+      role: role ?? this.role,
+      content: content ?? this.content,
+      modelName: modelName ?? this.modelName,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (passageKey.present) {
+      map['passage_key'] = Variable<String>(passageKey.value);
+    }
+    if (questionNumber.present) {
+      map['question_number'] = Variable<int>(questionNumber.value);
+    }
+    if (role.present) {
+      map['role'] = Variable<String>(role.value);
+    }
+    if (content.present) {
+      map['content'] = Variable<String>(content.value);
+    }
+    if (modelName.present) {
+      map['model_name'] = Variable<String>(modelName.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuestionChatMessageTableCompanion(')
+          ..write('id: $id, ')
+          ..write('passageKey: $passageKey, ')
+          ..write('questionNumber: $questionNumber, ')
+          ..write('role: $role, ')
+          ..write('content: $content, ')
+          ..write('modelName: $modelName, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$ProgressDatabase extends GeneratedDatabase {
   _$ProgressDatabase(QueryExecutor e) : super(e);
   $ProgressDatabaseManager get managers => $ProgressDatabaseManager(this);
@@ -3177,6 +3651,8 @@ abstract class _$ProgressDatabase extends GeneratedDatabase {
       $ExplanationCacheTableTable(this);
   late final $VocabularyEntryTableTable vocabularyEntryTable =
       $VocabularyEntryTableTable(this);
+  late final $QuestionChatMessageTableTable questionChatMessageTable =
+      $QuestionChatMessageTableTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3188,6 +3664,7 @@ abstract class _$ProgressDatabase extends GeneratedDatabase {
     aiConfigTable,
     explanationCacheTable,
     vocabularyEntryTable,
+    questionChatMessageTable,
   ];
 }
 
@@ -4897,6 +5374,279 @@ typedef $$VocabularyEntryTableTableProcessedTableManager =
       VocabularyEntryRow,
       PrefetchHooks Function()
     >;
+typedef $$QuestionChatMessageTableTableCreateCompanionBuilder =
+    QuestionChatMessageTableCompanion Function({
+      required String id,
+      required String passageKey,
+      required int questionNumber,
+      required String role,
+      required String content,
+      Value<String?> modelName,
+      required int createdAt,
+      Value<int> rowid,
+    });
+typedef $$QuestionChatMessageTableTableUpdateCompanionBuilder =
+    QuestionChatMessageTableCompanion Function({
+      Value<String> id,
+      Value<String> passageKey,
+      Value<int> questionNumber,
+      Value<String> role,
+      Value<String> content,
+      Value<String?> modelName,
+      Value<int> createdAt,
+      Value<int> rowid,
+    });
+
+class $$QuestionChatMessageTableTableFilterComposer
+    extends Composer<_$ProgressDatabase, $QuestionChatMessageTableTable> {
+  $$QuestionChatMessageTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get passageKey => $composableBuilder(
+    column: $table.passageKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get questionNumber => $composableBuilder(
+    column: $table.questionNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get modelName => $composableBuilder(
+    column: $table.modelName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$QuestionChatMessageTableTableOrderingComposer
+    extends Composer<_$ProgressDatabase, $QuestionChatMessageTableTable> {
+  $$QuestionChatMessageTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get passageKey => $composableBuilder(
+    column: $table.passageKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get questionNumber => $composableBuilder(
+    column: $table.questionNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get modelName => $composableBuilder(
+    column: $table.modelName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$QuestionChatMessageTableTableAnnotationComposer
+    extends Composer<_$ProgressDatabase, $QuestionChatMessageTableTable> {
+  $$QuestionChatMessageTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get passageKey => $composableBuilder(
+    column: $table.passageKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get questionNumber => $composableBuilder(
+    column: $table.questionNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get role =>
+      $composableBuilder(column: $table.role, builder: (column) => column);
+
+  GeneratedColumn<String> get content =>
+      $composableBuilder(column: $table.content, builder: (column) => column);
+
+  GeneratedColumn<String> get modelName =>
+      $composableBuilder(column: $table.modelName, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$QuestionChatMessageTableTableTableManager
+    extends
+        RootTableManager<
+          _$ProgressDatabase,
+          $QuestionChatMessageTableTable,
+          QuestionChatMessageRow,
+          $$QuestionChatMessageTableTableFilterComposer,
+          $$QuestionChatMessageTableTableOrderingComposer,
+          $$QuestionChatMessageTableTableAnnotationComposer,
+          $$QuestionChatMessageTableTableCreateCompanionBuilder,
+          $$QuestionChatMessageTableTableUpdateCompanionBuilder,
+          (
+            QuestionChatMessageRow,
+            BaseReferences<
+              _$ProgressDatabase,
+              $QuestionChatMessageTableTable,
+              QuestionChatMessageRow
+            >,
+          ),
+          QuestionChatMessageRow,
+          PrefetchHooks Function()
+        > {
+  $$QuestionChatMessageTableTableTableManager(
+    _$ProgressDatabase db,
+    $QuestionChatMessageTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$QuestionChatMessageTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$QuestionChatMessageTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$QuestionChatMessageTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> passageKey = const Value.absent(),
+                Value<int> questionNumber = const Value.absent(),
+                Value<String> role = const Value.absent(),
+                Value<String> content = const Value.absent(),
+                Value<String?> modelName = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => QuestionChatMessageTableCompanion(
+                id: id,
+                passageKey: passageKey,
+                questionNumber: questionNumber,
+                role: role,
+                content: content,
+                modelName: modelName,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String passageKey,
+                required int questionNumber,
+                required String role,
+                required String content,
+                Value<String?> modelName = const Value.absent(),
+                required int createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => QuestionChatMessageTableCompanion.insert(
+                id: id,
+                passageKey: passageKey,
+                questionNumber: questionNumber,
+                role: role,
+                content: content,
+                modelName: modelName,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $QuestionChatMessageTableTable,
+                    QuestionChatMessageRow
+                  >(table),
+                  BaseReferences<
+                    _$ProgressDatabase,
+                    $QuestionChatMessageTableTable,
+                    QuestionChatMessageRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$QuestionChatMessageTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$ProgressDatabase,
+      $QuestionChatMessageTableTable,
+      QuestionChatMessageRow,
+      $$QuestionChatMessageTableTableFilterComposer,
+      $$QuestionChatMessageTableTableOrderingComposer,
+      $$QuestionChatMessageTableTableAnnotationComposer,
+      $$QuestionChatMessageTableTableCreateCompanionBuilder,
+      $$QuestionChatMessageTableTableUpdateCompanionBuilder,
+      (
+        QuestionChatMessageRow,
+        BaseReferences<
+          _$ProgressDatabase,
+          $QuestionChatMessageTableTable,
+          QuestionChatMessageRow
+        >,
+      ),
+      QuestionChatMessageRow,
+      PrefetchHooks Function()
+    >;
 
 class $ProgressDatabaseManager {
   final _$ProgressDatabase _db;
@@ -4913,4 +5663,9 @@ class $ProgressDatabaseManager {
       $$ExplanationCacheTableTableTableManager(_db, _db.explanationCacheTable);
   $$VocabularyEntryTableTableTableManager get vocabularyEntryTable =>
       $$VocabularyEntryTableTableTableManager(_db, _db.vocabularyEntryTable);
+  $$QuestionChatMessageTableTableTableManager get questionChatMessageTable =>
+      $$QuestionChatMessageTableTableTableManager(
+        _db,
+        _db.questionChatMessageTable,
+      );
 }

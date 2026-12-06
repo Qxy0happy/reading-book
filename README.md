@@ -5,7 +5,7 @@
 
 把考研英语一历年真题的阅读文章与资料译文整理成可离线阅读的 Flutter 应用（Android + Linux）。
 
-当前仓库包含 **2004–2025 年 Part A 共 88 篇的真实英文正文、中文篇目标题与资料译文**；Part B/C 仍在实施中。
+当前仓库包含 **2004–2025 年 Part A 共 88 篇的真实英文正文、中文篇目标题、资料译文，以及每篇 5 道选择题、答案与资料解析**；Part B/C 仍在实施中。
 
 <img src="docs/screenshots/library.png" alt="Android 目录页：2004–2025 年 Part A" width="360">
 
@@ -13,7 +13,7 @@
 
 ## 内容与版权
 
-- `app/assets/content.sqlite` 包含 2004–2025 年 Part A 共 88 篇的中文篇目标题、英文正文、段落译文与句译文。
+- `app/assets/content.sqlite` 包含 2004–2025 年 Part A 共 88 篇的中文篇目标题、英文正文、段落译文、句译文，以及 440 道题目、答案与资料解析。
 - 英文原文来自 Financial Times，中文译文来自黄皮书；版权归原权利人所有。仓库仅为个人学习与研究用途收录，不构成再分发许可。
 - **代码**采用 MIT；**内容**不适用 MIT，详见 [COPYRIGHT.md](COPYRIGHT.md)。
 - 权利人如希望移除内容，请通过 GitHub Issue 联系维护者。
@@ -37,6 +37,13 @@ flutter analyze
 flutter test
 flutter build linux --release
 ./build/linux/x64/release/bundle/readingbook
+```
+
+端到端冒烟测试（Linux 桌面；使用临时进度库，不会改动本机阅读数据）：
+
+```bash
+cd app
+flutter test integration_test/question_flow_test.dart -d linux
 ```
 
 Android：
@@ -68,7 +75,8 @@ uv run readingbook-validate
 - 需要把构建结果复制到应用资源时，显式传入 `--app-assets ../app/assets/content.sqlite`。
 - `config/manifest.yaml` 指向本地真实资料路径，供已购买资料的用户自行扩展；它通过 `titles: passage-titles.yaml` 引用篇目标题注册表。构建会校验 key 覆盖、空标题与占位符，新增篇目时必须同步补标题。
 - `config/passage-titles.yaml` 是 88 篇的篇目标题注册表，记录每条标题的来源（解析区标题、来源行括号或按正文生成）。
-- 流水线已实现 2004–2023 精讲册与 2024–2025 精编版的 Part A 抽取；Part B/C 仍在实施中。
+- 流水线已实现 2004–2023 精讲册与 2024–2025 精编版的 Part A 正文抽取；Part B/C 仍在实施中。
+- 题目与解析在构建期解析：题目/答案 2004–2023 取「真题及答案速查」，2024–2025 取黄皮书精编版；解析优先逐题细解，缺失回退黄皮书。内容库 schema v2 新增 `question` 与 `question_option`，每篇 5 题、每题 4 个选项；缺题篇目不显示入口。
 
 ## 发布
 
@@ -95,10 +103,16 @@ uv run readingbook-validate
 
 API 方案可保存多套并随时切换（Base URL、API Key、模型、思考强度）。API Key 只写入系统安全存储（Android Keystore / Linux libsecret），不进入阅读进度库。生成释义时，查询词、所在句、所在段落与该句译文会发送到用户配置的端点；阅读内容本身仍完全离线。
 
+## 题目与讲题（BYOK）
+
+阅读页右上角的「题目」按钮进入当前篇目的题目页；每题查看答案后显示正确选项、答案字母与来自资料的解析。题目页只读，不记录作答状态，也不提供选词查词与译文开关。
+
+查看答案后可针对该题发起「问 AI」多轮对话。提示词固定为「篇目原文（段落编号）→ 当前题目/选项/答案 → 资料解析 → 回答要求」，原文放在最前以复用前缀缓存；回答使用纯文本。对话按题保存在本地进度库，重进可继续，也可在聊天页清空。讲题对话与语境释义共用同一套 API 方案与 Key；发送时会带上该篇原文、当前题目、答案与资料解析。
+
 ## 技术栈
 
 - Flutter 3.50.1 / Dart 3.14
-- drift + sqlite3 + path_provider
+- drift + sqlite3 + path_provider（内容库 v2、进度库 v3）
 - package_info_plus + crypto + url_launcher（Android 应用更新）
 - Python 3.14 + uv + PyYAML
 - Source Serif 4 + Noto Serif SC（SIL Open Font License 1.1）

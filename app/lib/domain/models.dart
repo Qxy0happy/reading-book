@@ -183,6 +183,72 @@ class PartBOption {
 }
 
 @immutable
+class QuestionOption {
+  const QuestionOption({
+    required this.key,
+    required this.ordinal,
+    required this.textEn,
+  });
+
+  final String key;
+  final int ordinal;
+  final String textEn;
+}
+
+@immutable
+class Question {
+  const Question({
+    required this.number,
+    required this.stemEn,
+    required this.options,
+    required this.answerKey,
+    required this.explanation,
+    required this.explanationSource,
+  });
+
+  final int number;
+  final String stemEn;
+  final List<QuestionOption> options;
+  final String answerKey;
+  final String? explanation;
+  final String? explanationSource;
+
+  bool get hasExplanation => explanation?.trim().isNotEmpty ?? false;
+}
+
+enum QuestionChatRole { user, assistant }
+
+extension QuestionChatRoleWire on QuestionChatRole {
+  String get wireName => name;
+
+  static QuestionChatRole fromWire(String value) =>
+      value == 'assistant' ? QuestionChatRole.assistant : QuestionChatRole.user;
+}
+
+@immutable
+class QuestionChatMessage {
+  const QuestionChatMessage({
+    required this.id,
+    required this.passageKey,
+    required this.questionNumber,
+    required this.role,
+    required this.content,
+    required this.modelName,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String passageKey;
+  final int questionNumber;
+  final QuestionChatRole role;
+  final String content;
+  final String? modelName;
+  final int createdAt;
+
+  bool get isUser => role == QuestionChatRole.user;
+}
+
+@immutable
 class PassageContent {
   const PassageContent({
     required this.passage,
@@ -190,6 +256,7 @@ class PassageContent {
     required this.sentencesByParagraph,
     required this.gaps,
     required this.options,
+    this.questions = const [],
   });
 
   final Passage passage;
@@ -197,6 +264,7 @@ class PassageContent {
   final Map<String, List<Sentence>> sentencesByParagraph;
   final List<Gap> gaps;
   final List<PartBOption> options;
+  final List<Question> questions;
 
   List<Sentence> sentencesFor(String paragraphKey) =>
       sentencesByParagraph[paragraphKey] ?? const [];

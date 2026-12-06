@@ -26,7 +26,7 @@ void main() {
     await directory.delete(recursive: true);
   });
 
-  test('v1 进度库升级到 v2 保留书签、进度与设置', () async {
+  test('v1 进度库升级到 v3 保留书签、进度与设置', () async {
     final file = File('${directory.path}/progress.sqlite');
     final raw = sqlite3.open(file.path);
     raw.execute('''
@@ -87,7 +87,7 @@ void main() {
       expect(settings.librarySort, 'year_desc');
 
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.data['user_version'], 2);
+      expect(version.data['user_version'], 3);
 
       expect(await _columns(db, 'ai_config'), {
         'id',
@@ -131,6 +131,15 @@ void main() {
         'content_version',
         'created_at',
         'updated_at',
+      });
+      expect(await _columns(db, 'question_chat_message'), {
+        'id',
+        'passage_key',
+        'question_number',
+        'role',
+        'content',
+        'model_name',
+        'created_at',
       });
 
       Future<void> insertExplanation(String id) => db.customStatement(

@@ -14,10 +14,16 @@ import yaml
 from .model import PaperDraft, PassageDraft
 from .sources.huangpishu import parse_jingbian_text
 from .sources.jingjiang import parse_jingjiang_part_a
+from .sources.questions import (
+    ParsedQuestion,
+    build_question_drafts,
+    load_part_a_questions,
+    range_for_text,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SCHEMA_PATH = Path(__file__).resolve().parents[2] / "config" / "content-schema.sql"
-SUPPORTED_SCHEMA_VERSION = "1"
+SUPPORTED_SCHEMA_VERSION = "2"
 
 
 @dataclass(frozen=True)
@@ -28,6 +34,8 @@ class BuildResult:
     passage_count: int
     paragraph_count: int
     sentence_count: int
+    question_count: int
+    question_option_count: int
     issues: list[str]
 
 
@@ -93,6 +101,34 @@ def _load_title_registry(path: Path, papers: list[PaperDraft]) -> dict[str, str]
             raise ValueError(f"title registry {path}: {key}.source is {source!r}")
         registry[key] = normalized
     return registry
+
+
+def _load_paper_questions(year: int, entry: Any) -> dict[int, ParsedQuestion] | None:
+    """Load the ``questions`` block of one manifest paper."""
+    if entry is None:
+        return None
+    if not isinstance(entry, dict):
+        raise TypeError(f"{year}: questions must be a mapping")
+    source_path = entry.get("source_path")
+    if not isinstance(source_path, str) or not source_path.strip():
+        raise ValueError(f"{year}: questions.source_path must be a path string")
+    layout = str(entry.get("layout", "paper"))
+    explanations: list[tuple[str | Path, str]] = []
+    for item in entry.get("explanations", []) or []:
+        if isinstance(item, str):
+            explanations.append((_resolve(item), "zhutijiexi"))
+            continue
+        if not isinstance(item, dict) or not item.get("path"):
+            raise ValueError(f"{year}: explanations entries need a path")
+        explanations.append(
+            (_resolve(item["path"]), str(item.get("source", "zhutijiexi")))
+        )
+    return load_part_a_questions(
+        year,
+        _resolve(source_path),
+        layout=layout,
+        explanation_sources=explanations,
+    )
 
 
 def load_manifest(manifest_path: str | Path) -> tuple[dict[str, Any], list[PaperDraft]]:
@@ -163,6 +199,25 @@ def load_manifest(manifest_path: str | Path) -> tuple[dict[str, Any], list[Paper
                 if part != "A":
                     raise ValueError("skeleton builder currently supports Part A only")
                 passages.append(passage)
+        questions = _load_paper_questions(year, paper_entry.get("questions"))
+        if questions is None:
+            if data.get("sample") is not True:
+                raise ValueError(f"manifest {path}: {year} has no questions config")
+        else:
+            problems: list[str] = []
+            for passage in passages:
+                if passage.part != "A" or passage.text_no is None:
+                    continue
+                drafts, passage_problems = build_question_drafts(
+                    year, passage.text_no, questions
+                )
+                problems.extend(passage_problems)
+                passage.questions = drafts
+            if problems:
+                raise ValueError(
+                    f"manifest {path}: {year} Part A questions are incomplete: "
+                    + "; ".join(problems)
+                )
         papers.append(PaperDraft(year=year, code=code, title=title, passages=passages))
     if not papers:
         raise ValueError(f"manifest {path} has no papers")
@@ -273,6 +328,42 @@ def _insert_paragraph(
     return paragraph_count, sentence_count
 
 
+def _insert_questions(
+    conn: sqlite3.Connection, passage_id: int, passage: PassageDraft
+) -> tuple[int, int]:
+    question_count = 0
+    option_count = 0
+    for question in passage.questions:
+        cursor = conn.execute(
+            """
+            INSERT INTO question (
+              passage_id, number, stem_en, answer_key, explanation, explanation_source
+            ) VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (
+                passage_id,
+                question.number,
+                question.stem_en,
+                question.answer_key,
+                question.explanation,
+                question.explanation_source,
+            ),
+        )
+        question_id = int(cursor.lastrowid)
+        question_count += 1
+        for option in question.options:
+            option_count += 1
+            conn.execute(
+                """
+                INSERT INTO question_option (
+                  question_id, option_key, ordinal, text_en
+                ) VALUES (?, ?, ?, ?)
+                """,
+                (question_id, option.option_key, option.ordinal, option.text_en),
+            )
+    return question_count, option_count
+
+
 def build_content_db(
     manifest_path: str | Path,
     out_path: str | Path,
@@ -299,6 +390,15 @@ def build_content_db(
                     source_path_set.add(_resolve(part["source_path"]))
                 for entry in part.get("passages", []):
                     source_path_set.add(_resolve(entry["source_path"]))
+            questions_entry = paper.get("questions")
+            if isinstance(questions_entry, dict):
+                if questions_entry.get("source_path"):
+                    source_path_set.add(_resolve(questions_entry["source_path"]))
+                for item in questions_entry.get("explanations", []) or []:
+                    if isinstance(item, str):
+                        source_path_set.add(_resolve(item))
+                    elif isinstance(item, dict) and item.get("path"):
+                        source_path_set.add(_resolve(item["path"]))
         titles_path = manifest.get("titles")
         if isinstance(titles_path, str) and titles_path.strip():
             registry_path = Path(titles_path)
@@ -325,6 +425,7 @@ def build_content_db(
         )
 
         passage_count = paragraph_count = sentence_count = 0
+        question_count = question_option_count = 0
         for paper in papers:
             paper_id = _insert_paper(conn, paper)
             for passage in paper.passages:
@@ -332,9 +433,12 @@ def build_content_db(
                 paragraphs, sentences = _insert_paragraph(conn, passage_id, passage)
                 paragraph_count += paragraphs
                 sentence_count += sentences
+                questions, options = _insert_questions(conn, passage_id, passage)
+                question_count += questions
+                question_option_count += options
                 passage_count += 1
 
-        conn.execute("PRAGMA user_version = 1")
+        conn.execute("PRAGMA user_version = 2")
         conn.commit()
         integrity = conn.execute("PRAGMA integrity_check").fetchone()
         if not integrity or integrity[0] != "ok":
@@ -362,8 +466,72 @@ def build_content_db(
         passage_count=passage_count,
         paragraph_count=paragraph_count,
         sentence_count=sentence_count,
+        question_count=question_count,
+        question_option_count=question_option_count,
         issues=issues,
     )
+
+
+def _validate_questions(
+    conn: sqlite3.Connection,
+    passage: sqlite3.Row,
+    *,
+    year: int,
+    required: bool,
+) -> list[str]:
+    issues: list[str] = []
+    questions = conn.execute(
+        "SELECT * FROM question WHERE passage_id = ? ORDER BY number",
+        (passage["id"],),
+    ).fetchall()
+    if not questions:
+        if required:
+            issues.append(f"{passage['key']}: no questions")
+        return issues
+    if passage["text_no"] is None:
+        issues.append(f"{passage['key']}: questions on a passage without text_no")
+        return issues
+    expected_numbers = _expected_numbers(year, int(passage["text_no"]))
+    numbers = [question["number"] for question in questions]
+    if numbers != expected_numbers:
+        issues.append(
+            f"{passage['key']}: question numbers {numbers} != {expected_numbers}"
+        )
+    for question in questions:
+        if question["stem_en"] is not None and not question["stem_en"].strip():
+            issues.append(f"{passage['key']} q{question['number']}: empty stem_en")
+        if question["answer_key"] not in {"A", "B", "C", "D"}:
+            issues.append(f"{passage['key']} q{question['number']}: invalid answer_key")
+        if question["explanation_source"] not in {None, "zhutijiexi", "huangpishu"}:
+            issues.append(
+                f"{passage['key']} q{question['number']}: invalid explanation_source"
+            )
+        if (
+            question["explanation"] is None
+            and question["explanation_source"] is not None
+        ):
+            issues.append(
+                f"{passage['key']} q{question['number']}: explanation_source without explanation"
+            )
+        options = conn.execute(
+            "SELECT * FROM question_option WHERE question_id = ? ORDER BY ordinal",
+            (question["id"],),
+        ).fetchall()
+        keys = [option["option_key"] for option in options]
+        if keys != ["A", "B", "C", "D"]:
+            issues.append(
+                f"{passage['key']} q{question['number']}: options {keys} != A-D"
+            )
+        if [option["ordinal"] for option in options] != [1, 2, 3, 4]:
+            issues.append(
+                f"{passage['key']} q{question['number']}: option ordinals are not 1-4"
+            )
+    return issues
+
+
+def _expected_numbers(year: int, text_no: int) -> list[int]:
+    low, high = range_for_text(year, text_no)
+    return list(range(low, high + 1))
 
 
 def validate_content_db(db_path: str | Path) -> list[str]:
@@ -377,8 +545,8 @@ def validate_content_db(db_path: str | Path) -> list[str]:
         if integrity != "ok":
             issues.append(f"integrity_check: {integrity}")
         user_version = conn.execute("PRAGMA user_version").fetchone()[0]
-        if user_version != 1:
-            issues.append(f"user_version: expected 1, got {user_version}")
+        if user_version != 2:
+            issues.append(f"user_version: expected 2, got {user_version}")
         meta = {
             row["key"]: row["value"]
             for row in conn.execute("SELECT key, value FROM meta")
@@ -390,8 +558,18 @@ def validate_content_db(db_path: str | Path) -> list[str]:
         if not meta.get("content_version"):
             issues.append("meta.content_version is missing")
 
+        is_sample = meta.get("sample") == "true"
+        tables = {
+            row[0]
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            )
+        }
+        if "question" not in tables or "question_option" not in tables:
+            issues.append("question tables are missing (schema v1 database?)")
         passages = conn.execute(
-            "SELECT * FROM passage ORDER BY display_order"
+            "SELECT p.*, pa.year AS year FROM passage p "
+            "JOIN paper pa ON pa.id = p.paper_id ORDER BY p.display_order"
         ).fetchall()
         if not passages:
             issues.append("no passages")
@@ -450,6 +628,15 @@ def validate_content_db(db_path: str | Path) -> list[str]:
                 issues.append(f"{passage['key']}: Part B without part_b_type")
             if passage["part"] != "B" and passage["part_b_type"] is not None:
                 issues.append(f"{passage['key']}: non-Part B with part_b_type")
+            if passage["part"] == "A" and "question" in tables:
+                issues.extend(
+                    _validate_questions(
+                        conn,
+                        passage,
+                        year=int(passage["year"]),
+                        required=not is_sample,
+                    )
+                )
     finally:
         conn.close()
     return issues

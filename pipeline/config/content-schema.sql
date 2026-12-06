@@ -1,4 +1,4 @@
--- 内容库 content.sqlite schema v1（构建输入）
+-- 内容库 content.sqlite schema v2（构建输入）
 -- 权威定义：.scratch/reading-book/spec/content-schema.sql
 -- 只包含内容库表；进度库由 Flutter drift 管理。
 
@@ -119,8 +119,33 @@ CREATE TABLE part_b_option (
 
 CREATE INDEX idx_option_passage ON part_b_option(passage_id, ordinal);
 
+-- Part A 题目。每篇 Text 5 题、每题 A-D 四个选项，缺失则整篇不入库。
+CREATE TABLE question (
+  id                 INTEGER PRIMARY KEY,
+  passage_id         INTEGER NOT NULL REFERENCES passage(id) ON DELETE CASCADE,
+  number             INTEGER NOT NULL CHECK (number BETWEEN 1 AND 60),
+  stem_en            TEXT NOT NULL,
+  answer_key         TEXT NOT NULL CHECK (answer_key IN ('A','B','C','D')),
+  explanation        TEXT,
+  explanation_source TEXT CHECK (explanation_source IN ('zhutijiexi','huangpishu')),
+  UNIQUE (passage_id, number)
+);
+
+CREATE INDEX idx_question_passage ON question(passage_id, number);
+
+CREATE TABLE question_option (
+  id          INTEGER PRIMARY KEY,
+  question_id INTEGER NOT NULL REFERENCES question(id) ON DELETE CASCADE,
+  option_key  TEXT NOT NULL CHECK (option_key IN ('A','B','C','D')),
+  ordinal     INTEGER NOT NULL CHECK (ordinal BETWEEN 1 AND 4),
+  text_en     TEXT NOT NULL,
+  UNIQUE (question_id, option_key)
+);
+
+CREATE INDEX idx_question_option_question ON question_option(question_id, ordinal);
+
 -- 内容版本。建议在 meta 中写入：
 --   schema_version, content_version, generated_at, source_audit
 -- 应用启动时比较 content_version；变化时替换内容库文件，
 
-PRAGMA user_version = 1;
+PRAGMA user_version = 2;

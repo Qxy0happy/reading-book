@@ -354,6 +354,82 @@ class FakeAiGateway extends AiGateway {
     streams.add(controller);
     return controller.stream;
   }
+
+  final List<List<Map<String, String>>> chatRequests = [];
+
+  @override
+  Stream<AiStreamEvent> streamChat({
+    required String baseUrl,
+    required String apiKey,
+    required String model,
+    required ThinkingEffort thinkingEffort,
+    required List<Map<String, String>> messages,
+    int? maxTokens,
+  }) {
+    chatRequests.add(messages);
+    final failure = error;
+    if (failure != null) {
+      return Stream<AiStreamEvent>.error(failure);
+    }
+    final controller = StreamController<AiStreamEvent>(
+      onCancel: () {
+        cancelled = true;
+      },
+    );
+    streams.add(controller);
+    return controller.stream;
+  }
+}
+
+class FakeQuestionChatRepository implements QuestionChatRepository {
+  final List<QuestionChatMessage> messages = [];
+  final StreamController<List<QuestionChatMessage>> _controller =
+      StreamController.broadcast();
+
+  List<QuestionChatMessage> _for(String passageKey, int questionNumber) =>
+      messages
+          .where(
+            (message) =>
+                message.passageKey == passageKey &&
+                message.questionNumber == questionNumber,
+          )
+          .toList(growable: false);
+
+  @override
+  Stream<List<QuestionChatMessage>> watchMessages(
+    String passageKey,
+    int questionNumber,
+  ) async* {
+    yield _for(passageKey, questionNumber);
+    yield* _controller.stream.map((_) => _for(passageKey, questionNumber));
+  }
+
+  @override
+  Future<void> append(QuestionChatMessage message) async {
+    messages.add(message);
+    _controller.add(List.unmodifiable(messages));
+  }
+
+  @override
+  Future<void> clear(String passageKey, int questionNumber) async {
+    messages.removeWhere(
+      (message) =>
+          message.passageKey == passageKey &&
+          message.questionNumber == questionNumber,
+    );
+    _controller.add(List.unmodifiable(messages));
+  }
+
+  @override
+  Future<Set<int>> questionNumbersWithMessages(String passageKey) async =>
+      messages
+          .where((message) => message.passageKey == passageKey)
+          .map((message) => message.questionNumber)
+          .toSet();
+
+  Future<void> dispose() async {
+    await _controller.close();
+  }
 }
 
 class FakeVocabularyRepository implements VocabularyRepository {

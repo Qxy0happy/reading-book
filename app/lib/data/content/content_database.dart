@@ -83,12 +83,42 @@ class PartBOption extends Table {
   TextColumn get textZh => text().nullable()();
 }
 
+@DataClassName('ContentQuestionRow')
+class Question extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get passageId => integer().references(Passage, #id)();
+  IntColumn get number => integer()();
+  TextColumn get stemEn => text()();
+  TextColumn get answerKey => text()();
+  TextColumn get explanation => text().nullable()();
+  TextColumn get explanationSource => text().nullable()();
+}
+
+@DataClassName('ContentQuestionOptionRow')
+class QuestionOption extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get questionId => integer().references(Question, #id)();
+  TextColumn get optionKey => text()();
+  IntColumn get ordinal => integer()();
+  TextColumn get textEn => text()();
+}
+
 @DriftDatabase(
-  tables: [Meta, Paper, Passage, Paragraph, Sentence, Gap, PartBOption],
+  tables: [
+    Meta,
+    Paper,
+    Passage,
+    Paragraph,
+    Sentence,
+    Gap,
+    PartBOption,
+    Question,
+    QuestionOption,
+  ],
 )
 class ContentDatabase extends _$ContentDatabase {
   ContentDatabase(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 }

@@ -14,6 +14,7 @@ FIXTURE = Path(__file__).parent / "fixtures" / "jingbian_text_sample.md"
 def _manifest(tmp_path: Path, *, titles: dict | None = None) -> Path:
     manifest = {
         "schema": 1,
+        "sample": True,
         "content_version": "2026-11-24.1",
         "generated_at": "2026-11-24T00:00:00Z",
         "papers": [
@@ -65,9 +66,9 @@ def test_build_content_db_from_fixture(tmp_path: Path) -> None:
 
     conn = sqlite3.connect(out)
     try:
-        assert conn.execute("PRAGMA user_version").fetchone()[0] == 1
+        assert conn.execute("PRAGMA user_version").fetchone()[0] == 2
         meta = dict(conn.execute("SELECT key, value FROM meta"))
-        assert meta["schema_version"] == "1"
+        assert meta["schema_version"] == "2"
         assert meta["content_version"] == "2026-11-24.1"
         assert meta["source_audit"]
         assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"

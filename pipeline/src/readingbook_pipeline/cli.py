@@ -28,7 +28,9 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     build.add_argument("--manifest", type=Path, default=_default_manifest())
     build.add_argument("--out", type=Path, default=_default_out())
-    build.add_argument("--app-assets", type=Path, default=None, help="optional app asset copy target")
+    build.add_argument(
+        "--app-assets", type=Path, default=None, help="optional app asset copy target"
+    )
     build.add_argument(
         "--strict", action="store_true", help="fail on any validation issue"
     )
@@ -55,6 +57,8 @@ def _run_build(args: argparse.Namespace) -> int:
                 "passages": result.passage_count,
                 "paragraphs": result.paragraph_count,
                 "sentences": result.sentence_count,
+                "questions": result.question_count,
+                "question_options": result.question_option_count,
                 "issues": result.issues,
             },
             ensure_ascii=False,
@@ -86,6 +90,13 @@ def _run_inspect(args: argparse.Namespace) -> int:
         }
         print(f"content_version: {meta.get('content_version')}")
         print(f"schema_version: {meta.get('schema_version')}")
+        tables = {
+            row[0]
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            )
+        }
+        has_questions = "question" in tables
         for passage in conn.execute("SELECT * FROM passage ORDER BY display_order"):
             paragraphs = conn.execute(
                 "SELECT COUNT(*) FROM paragraph WHERE passage_id = ?", (passage["id"],)
@@ -94,9 +105,18 @@ def _run_inspect(args: argparse.Namespace) -> int:
                 "SELECT COUNT(*) FROM sentence s JOIN paragraph p ON p.id = s.paragraph_id WHERE p.passage_id = ?",
                 (passage["id"],),
             ).fetchone()[0]
+            question_count = (
+                conn.execute(
+                    "SELECT COUNT(*) FROM question WHERE passage_id = ?",
+                    (passage["id"],),
+                ).fetchone()[0]
+                if has_questions
+                else 0
+            )
             print(
                 f"{passage['key']}  part={passage['part']}  words={passage['word_count']}  "
-                f"paragraphs={paragraphs}  sentences={sentences}  title={passage['title_zh'] or passage['title_en']}"
+                f"paragraphs={paragraphs}  sentences={sentences}  questions={question_count}  "
+                f"title={passage['title_zh'] or passage['title_en']}"
             )
     finally:
         conn.close()

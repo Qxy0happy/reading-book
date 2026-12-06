@@ -3275,6 +3275,837 @@ class PartBOptionCompanion extends UpdateCompanion<ContentPartBOptionRow> {
   }
 }
 
+class $QuestionTable extends Question
+    with TableInfo<$QuestionTable, ContentQuestionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $QuestionTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _passageIdMeta = const VerificationMeta(
+    'passageId',
+  );
+  @override
+  late final GeneratedColumn<int> passageId = GeneratedColumn<int>(
+    'passage_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES passage (id)',
+    ),
+  );
+  static const VerificationMeta _numberMeta = const VerificationMeta('number');
+  @override
+  late final GeneratedColumn<int> number = GeneratedColumn<int>(
+    'number',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _stemEnMeta = const VerificationMeta('stemEn');
+  @override
+  late final GeneratedColumn<String> stemEn = GeneratedColumn<String>(
+    'stem_en',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _answerKeyMeta = const VerificationMeta(
+    'answerKey',
+  );
+  @override
+  late final GeneratedColumn<String> answerKey = GeneratedColumn<String>(
+    'answer_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _explanationMeta = const VerificationMeta(
+    'explanation',
+  );
+  @override
+  late final GeneratedColumn<String> explanation = GeneratedColumn<String>(
+    'explanation',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _explanationSourceMeta = const VerificationMeta(
+    'explanationSource',
+  );
+  @override
+  late final GeneratedColumn<String> explanationSource =
+      GeneratedColumn<String>(
+        'explanation_source',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    passageId,
+    number,
+    stemEn,
+    answerKey,
+    explanation,
+    explanationSource,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'question';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ContentQuestionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('passage_id')) {
+      context.handle(
+        _passageIdMeta,
+        passageId.isAcceptableOrUnknown(data['passage_id']!, _passageIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_passageIdMeta);
+    }
+    if (data.containsKey('number')) {
+      context.handle(
+        _numberMeta,
+        number.isAcceptableOrUnknown(data['number']!, _numberMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_numberMeta);
+    }
+    if (data.containsKey('stem_en')) {
+      context.handle(
+        _stemEnMeta,
+        stemEn.isAcceptableOrUnknown(data['stem_en']!, _stemEnMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stemEnMeta);
+    }
+    if (data.containsKey('answer_key')) {
+      context.handle(
+        _answerKeyMeta,
+        answerKey.isAcceptableOrUnknown(data['answer_key']!, _answerKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_answerKeyMeta);
+    }
+    if (data.containsKey('explanation')) {
+      context.handle(
+        _explanationMeta,
+        explanation.isAcceptableOrUnknown(
+          data['explanation']!,
+          _explanationMeta,
+        ),
+      );
+    }
+    if (data.containsKey('explanation_source')) {
+      context.handle(
+        _explanationSourceMeta,
+        explanationSource.isAcceptableOrUnknown(
+          data['explanation_source']!,
+          _explanationSourceMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ContentQuestionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ContentQuestionRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      passageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}passage_id'],
+      )!,
+      number: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}number'],
+      )!,
+      stemEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}stem_en'],
+      )!,
+      answerKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}answer_key'],
+      )!,
+      explanation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}explanation'],
+      ),
+      explanationSource: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}explanation_source'],
+      ),
+    );
+  }
+
+  @override
+  $QuestionTable createAlias(String alias) {
+    return $QuestionTable(attachedDatabase, alias);
+  }
+}
+
+class ContentQuestionRow extends DataClass
+    implements Insertable<ContentQuestionRow> {
+  final int id;
+  final int passageId;
+  final int number;
+  final String stemEn;
+  final String answerKey;
+  final String? explanation;
+  final String? explanationSource;
+  const ContentQuestionRow({
+    required this.id,
+    required this.passageId,
+    required this.number,
+    required this.stemEn,
+    required this.answerKey,
+    this.explanation,
+    this.explanationSource,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['passage_id'] = Variable<int>(passageId);
+    map['number'] = Variable<int>(number);
+    map['stem_en'] = Variable<String>(stemEn);
+    map['answer_key'] = Variable<String>(answerKey);
+    if (!nullToAbsent || explanation != null) {
+      map['explanation'] = Variable<String>(explanation);
+    }
+    if (!nullToAbsent || explanationSource != null) {
+      map['explanation_source'] = Variable<String>(explanationSource);
+    }
+    return map;
+  }
+
+  QuestionCompanion toCompanion(bool nullToAbsent) {
+    return QuestionCompanion(
+      id: Value(id),
+      passageId: Value(passageId),
+      number: Value(number),
+      stemEn: Value(stemEn),
+      answerKey: Value(answerKey),
+      explanation: explanation == null && nullToAbsent
+          ? const Value.absent()
+          : Value(explanation),
+      explanationSource: explanationSource == null && nullToAbsent
+          ? const Value.absent()
+          : Value(explanationSource),
+    );
+  }
+
+  factory ContentQuestionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ContentQuestionRow(
+      id: serializer.fromJson<int>(json['id']),
+      passageId: serializer.fromJson<int>(json['passageId']),
+      number: serializer.fromJson<int>(json['number']),
+      stemEn: serializer.fromJson<String>(json['stemEn']),
+      answerKey: serializer.fromJson<String>(json['answerKey']),
+      explanation: serializer.fromJson<String?>(json['explanation']),
+      explanationSource: serializer.fromJson<String?>(
+        json['explanationSource'],
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'passageId': serializer.toJson<int>(passageId),
+      'number': serializer.toJson<int>(number),
+      'stemEn': serializer.toJson<String>(stemEn),
+      'answerKey': serializer.toJson<String>(answerKey),
+      'explanation': serializer.toJson<String?>(explanation),
+      'explanationSource': serializer.toJson<String?>(explanationSource),
+    };
+  }
+
+  ContentQuestionRow copyWith({
+    int? id,
+    int? passageId,
+    int? number,
+    String? stemEn,
+    String? answerKey,
+    Value<String?> explanation = const Value.absent(),
+    Value<String?> explanationSource = const Value.absent(),
+  }) => ContentQuestionRow(
+    id: id ?? this.id,
+    passageId: passageId ?? this.passageId,
+    number: number ?? this.number,
+    stemEn: stemEn ?? this.stemEn,
+    answerKey: answerKey ?? this.answerKey,
+    explanation: explanation.present ? explanation.value : this.explanation,
+    explanationSource: explanationSource.present
+        ? explanationSource.value
+        : this.explanationSource,
+  );
+  ContentQuestionRow copyWithCompanion(QuestionCompanion data) {
+    return ContentQuestionRow(
+      id: data.id.present ? data.id.value : this.id,
+      passageId: data.passageId.present ? data.passageId.value : this.passageId,
+      number: data.number.present ? data.number.value : this.number,
+      stemEn: data.stemEn.present ? data.stemEn.value : this.stemEn,
+      answerKey: data.answerKey.present ? data.answerKey.value : this.answerKey,
+      explanation: data.explanation.present
+          ? data.explanation.value
+          : this.explanation,
+      explanationSource: data.explanationSource.present
+          ? data.explanationSource.value
+          : this.explanationSource,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContentQuestionRow(')
+          ..write('id: $id, ')
+          ..write('passageId: $passageId, ')
+          ..write('number: $number, ')
+          ..write('stemEn: $stemEn, ')
+          ..write('answerKey: $answerKey, ')
+          ..write('explanation: $explanation, ')
+          ..write('explanationSource: $explanationSource')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    passageId,
+    number,
+    stemEn,
+    answerKey,
+    explanation,
+    explanationSource,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ContentQuestionRow &&
+          other.id == this.id &&
+          other.passageId == this.passageId &&
+          other.number == this.number &&
+          other.stemEn == this.stemEn &&
+          other.answerKey == this.answerKey &&
+          other.explanation == this.explanation &&
+          other.explanationSource == this.explanationSource);
+}
+
+class QuestionCompanion extends UpdateCompanion<ContentQuestionRow> {
+  final Value<int> id;
+  final Value<int> passageId;
+  final Value<int> number;
+  final Value<String> stemEn;
+  final Value<String> answerKey;
+  final Value<String?> explanation;
+  final Value<String?> explanationSource;
+  const QuestionCompanion({
+    this.id = const Value.absent(),
+    this.passageId = const Value.absent(),
+    this.number = const Value.absent(),
+    this.stemEn = const Value.absent(),
+    this.answerKey = const Value.absent(),
+    this.explanation = const Value.absent(),
+    this.explanationSource = const Value.absent(),
+  });
+  QuestionCompanion.insert({
+    this.id = const Value.absent(),
+    required int passageId,
+    required int number,
+    required String stemEn,
+    required String answerKey,
+    this.explanation = const Value.absent(),
+    this.explanationSource = const Value.absent(),
+  }) : passageId = Value(passageId),
+       number = Value(number),
+       stemEn = Value(stemEn),
+       answerKey = Value(answerKey);
+  static Insertable<ContentQuestionRow> custom({
+    Expression<int>? id,
+    Expression<int>? passageId,
+    Expression<int>? number,
+    Expression<String>? stemEn,
+    Expression<String>? answerKey,
+    Expression<String>? explanation,
+    Expression<String>? explanationSource,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (passageId != null) 'passage_id': passageId,
+      if (number != null) 'number': number,
+      if (stemEn != null) 'stem_en': stemEn,
+      if (answerKey != null) 'answer_key': answerKey,
+      if (explanation != null) 'explanation': explanation,
+      if (explanationSource != null) 'explanation_source': explanationSource,
+    });
+  }
+
+  QuestionCompanion copyWith({
+    Value<int>? id,
+    Value<int>? passageId,
+    Value<int>? number,
+    Value<String>? stemEn,
+    Value<String>? answerKey,
+    Value<String?>? explanation,
+    Value<String?>? explanationSource,
+  }) {
+    return QuestionCompanion(
+      id: id ?? this.id,
+      passageId: passageId ?? this.passageId,
+      number: number ?? this.number,
+      stemEn: stemEn ?? this.stemEn,
+      answerKey: answerKey ?? this.answerKey,
+      explanation: explanation ?? this.explanation,
+      explanationSource: explanationSource ?? this.explanationSource,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (passageId.present) {
+      map['passage_id'] = Variable<int>(passageId.value);
+    }
+    if (number.present) {
+      map['number'] = Variable<int>(number.value);
+    }
+    if (stemEn.present) {
+      map['stem_en'] = Variable<String>(stemEn.value);
+    }
+    if (answerKey.present) {
+      map['answer_key'] = Variable<String>(answerKey.value);
+    }
+    if (explanation.present) {
+      map['explanation'] = Variable<String>(explanation.value);
+    }
+    if (explanationSource.present) {
+      map['explanation_source'] = Variable<String>(explanationSource.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuestionCompanion(')
+          ..write('id: $id, ')
+          ..write('passageId: $passageId, ')
+          ..write('number: $number, ')
+          ..write('stemEn: $stemEn, ')
+          ..write('answerKey: $answerKey, ')
+          ..write('explanation: $explanation, ')
+          ..write('explanationSource: $explanationSource')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $QuestionOptionTable extends QuestionOption
+    with TableInfo<$QuestionOptionTable, ContentQuestionOptionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $QuestionOptionTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _questionIdMeta = const VerificationMeta(
+    'questionId',
+  );
+  @override
+  late final GeneratedColumn<int> questionId = GeneratedColumn<int>(
+    'question_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES question (id)',
+    ),
+  );
+  static const VerificationMeta _optionKeyMeta = const VerificationMeta(
+    'optionKey',
+  );
+  @override
+  late final GeneratedColumn<String> optionKey = GeneratedColumn<String>(
+    'option_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ordinalMeta = const VerificationMeta(
+    'ordinal',
+  );
+  @override
+  late final GeneratedColumn<int> ordinal = GeneratedColumn<int>(
+    'ordinal',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _textEnMeta = const VerificationMeta('textEn');
+  @override
+  late final GeneratedColumn<String> textEn = GeneratedColumn<String>(
+    'text_en',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    questionId,
+    optionKey,
+    ordinal,
+    textEn,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'question_option';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ContentQuestionOptionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('question_id')) {
+      context.handle(
+        _questionIdMeta,
+        questionId.isAcceptableOrUnknown(data['question_id']!, _questionIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_questionIdMeta);
+    }
+    if (data.containsKey('option_key')) {
+      context.handle(
+        _optionKeyMeta,
+        optionKey.isAcceptableOrUnknown(data['option_key']!, _optionKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_optionKeyMeta);
+    }
+    if (data.containsKey('ordinal')) {
+      context.handle(
+        _ordinalMeta,
+        ordinal.isAcceptableOrUnknown(data['ordinal']!, _ordinalMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ordinalMeta);
+    }
+    if (data.containsKey('text_en')) {
+      context.handle(
+        _textEnMeta,
+        textEn.isAcceptableOrUnknown(data['text_en']!, _textEnMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_textEnMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ContentQuestionOptionRow map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ContentQuestionOptionRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      questionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}question_id'],
+      )!,
+      optionKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}option_key'],
+      )!,
+      ordinal: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ordinal'],
+      )!,
+      textEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}text_en'],
+      )!,
+    );
+  }
+
+  @override
+  $QuestionOptionTable createAlias(String alias) {
+    return $QuestionOptionTable(attachedDatabase, alias);
+  }
+}
+
+class ContentQuestionOptionRow extends DataClass
+    implements Insertable<ContentQuestionOptionRow> {
+  final int id;
+  final int questionId;
+  final String optionKey;
+  final int ordinal;
+  final String textEn;
+  const ContentQuestionOptionRow({
+    required this.id,
+    required this.questionId,
+    required this.optionKey,
+    required this.ordinal,
+    required this.textEn,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['question_id'] = Variable<int>(questionId);
+    map['option_key'] = Variable<String>(optionKey);
+    map['ordinal'] = Variable<int>(ordinal);
+    map['text_en'] = Variable<String>(textEn);
+    return map;
+  }
+
+  QuestionOptionCompanion toCompanion(bool nullToAbsent) {
+    return QuestionOptionCompanion(
+      id: Value(id),
+      questionId: Value(questionId),
+      optionKey: Value(optionKey),
+      ordinal: Value(ordinal),
+      textEn: Value(textEn),
+    );
+  }
+
+  factory ContentQuestionOptionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ContentQuestionOptionRow(
+      id: serializer.fromJson<int>(json['id']),
+      questionId: serializer.fromJson<int>(json['questionId']),
+      optionKey: serializer.fromJson<String>(json['optionKey']),
+      ordinal: serializer.fromJson<int>(json['ordinal']),
+      textEn: serializer.fromJson<String>(json['textEn']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'questionId': serializer.toJson<int>(questionId),
+      'optionKey': serializer.toJson<String>(optionKey),
+      'ordinal': serializer.toJson<int>(ordinal),
+      'textEn': serializer.toJson<String>(textEn),
+    };
+  }
+
+  ContentQuestionOptionRow copyWith({
+    int? id,
+    int? questionId,
+    String? optionKey,
+    int? ordinal,
+    String? textEn,
+  }) => ContentQuestionOptionRow(
+    id: id ?? this.id,
+    questionId: questionId ?? this.questionId,
+    optionKey: optionKey ?? this.optionKey,
+    ordinal: ordinal ?? this.ordinal,
+    textEn: textEn ?? this.textEn,
+  );
+  ContentQuestionOptionRow copyWithCompanion(QuestionOptionCompanion data) {
+    return ContentQuestionOptionRow(
+      id: data.id.present ? data.id.value : this.id,
+      questionId: data.questionId.present
+          ? data.questionId.value
+          : this.questionId,
+      optionKey: data.optionKey.present ? data.optionKey.value : this.optionKey,
+      ordinal: data.ordinal.present ? data.ordinal.value : this.ordinal,
+      textEn: data.textEn.present ? data.textEn.value : this.textEn,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContentQuestionOptionRow(')
+          ..write('id: $id, ')
+          ..write('questionId: $questionId, ')
+          ..write('optionKey: $optionKey, ')
+          ..write('ordinal: $ordinal, ')
+          ..write('textEn: $textEn')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, questionId, optionKey, ordinal, textEn);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ContentQuestionOptionRow &&
+          other.id == this.id &&
+          other.questionId == this.questionId &&
+          other.optionKey == this.optionKey &&
+          other.ordinal == this.ordinal &&
+          other.textEn == this.textEn);
+}
+
+class QuestionOptionCompanion
+    extends UpdateCompanion<ContentQuestionOptionRow> {
+  final Value<int> id;
+  final Value<int> questionId;
+  final Value<String> optionKey;
+  final Value<int> ordinal;
+  final Value<String> textEn;
+  const QuestionOptionCompanion({
+    this.id = const Value.absent(),
+    this.questionId = const Value.absent(),
+    this.optionKey = const Value.absent(),
+    this.ordinal = const Value.absent(),
+    this.textEn = const Value.absent(),
+  });
+  QuestionOptionCompanion.insert({
+    this.id = const Value.absent(),
+    required int questionId,
+    required String optionKey,
+    required int ordinal,
+    required String textEn,
+  }) : questionId = Value(questionId),
+       optionKey = Value(optionKey),
+       ordinal = Value(ordinal),
+       textEn = Value(textEn);
+  static Insertable<ContentQuestionOptionRow> custom({
+    Expression<int>? id,
+    Expression<int>? questionId,
+    Expression<String>? optionKey,
+    Expression<int>? ordinal,
+    Expression<String>? textEn,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (questionId != null) 'question_id': questionId,
+      if (optionKey != null) 'option_key': optionKey,
+      if (ordinal != null) 'ordinal': ordinal,
+      if (textEn != null) 'text_en': textEn,
+    });
+  }
+
+  QuestionOptionCompanion copyWith({
+    Value<int>? id,
+    Value<int>? questionId,
+    Value<String>? optionKey,
+    Value<int>? ordinal,
+    Value<String>? textEn,
+  }) {
+    return QuestionOptionCompanion(
+      id: id ?? this.id,
+      questionId: questionId ?? this.questionId,
+      optionKey: optionKey ?? this.optionKey,
+      ordinal: ordinal ?? this.ordinal,
+      textEn: textEn ?? this.textEn,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (questionId.present) {
+      map['question_id'] = Variable<int>(questionId.value);
+    }
+    if (optionKey.present) {
+      map['option_key'] = Variable<String>(optionKey.value);
+    }
+    if (ordinal.present) {
+      map['ordinal'] = Variable<int>(ordinal.value);
+    }
+    if (textEn.present) {
+      map['text_en'] = Variable<String>(textEn.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuestionOptionCompanion(')
+          ..write('id: $id, ')
+          ..write('questionId: $questionId, ')
+          ..write('optionKey: $optionKey, ')
+          ..write('ordinal: $ordinal, ')
+          ..write('textEn: $textEn')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$ContentDatabase extends GeneratedDatabase {
   _$ContentDatabase(QueryExecutor e) : super(e);
   $ContentDatabaseManager get managers => $ContentDatabaseManager(this);
@@ -3285,6 +4116,8 @@ abstract class _$ContentDatabase extends GeneratedDatabase {
   late final $SentenceTable sentence = $SentenceTable(this);
   late final $GapTable gap = $GapTable(this);
   late final $PartBOptionTable partBOption = $PartBOptionTable(this);
+  late final $QuestionTable question = $QuestionTable(this);
+  late final $QuestionOptionTable questionOption = $QuestionOptionTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3297,6 +4130,8 @@ abstract class _$ContentDatabase extends GeneratedDatabase {
     sentence,
     gap,
     partBOption,
+    question,
+    questionOption,
   ];
 }
 
@@ -3809,6 +4644,24 @@ final class $$PassageTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$QuestionTable, List<ContentQuestionRow>>
+  _questionRefsTable(_$ContentDatabase db) => MultiTypedResultKey.fromTable(
+    db.question,
+    aliasName: 'passage__id__question__passage_id',
+  );
+
+  $$QuestionTableProcessedTableManager get questionRefs {
+    final manager = $$QuestionTableTableManager(
+      $_db,
+      $_db.question,
+    ).filter((f) => f.passageId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_questionRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$PassageTableFilterComposer
@@ -3959,6 +4812,31 @@ class $$PassageTableFilterComposer
           }) => $$PartBOptionTableFilterComposer(
             $db: $db,
             $table: $db.partBOption,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> questionRefs(
+    Expression<bool> Function($$QuestionTableFilterComposer f) f,
+  ) {
+    final $$QuestionTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.question,
+      getReferencedColumn: (t) => t.passageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$QuestionTableFilterComposer(
+            $db: $db,
+            $table: $db.question,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -4192,6 +5070,31 @@ class $$PassageTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> questionRefs<T extends Object>(
+    Expression<T> Function($$QuestionTableAnnotationComposer a) f,
+  ) {
+    final $$QuestionTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.question,
+      getReferencedColumn: (t) => t.passageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$QuestionTableAnnotationComposer(
+            $db: $db,
+            $table: $db.question,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$PassageTableTableManager
@@ -4212,6 +5115,7 @@ class $$PassageTableTableManager
             bool paragraphRefs,
             bool gapRefs,
             bool partBOptionRefs,
+            bool questionRefs,
           })
         > {
   $$PassageTableTableManager(_$ContentDatabase db, $PassageTable table)
@@ -4291,6 +5195,7 @@ class $$PassageTableTableManager
                 paragraphRefs = false,
                 gapRefs = false,
                 partBOptionRefs = false,
+                questionRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -4298,6 +5203,7 @@ class $$PassageTableTableManager
                     if (paragraphRefs) db.paragraph,
                     if (gapRefs) db.gap,
                     if (partBOptionRefs) db.partBOption,
+                    if (questionRefs) db.question,
                   ],
                   addJoins:
                       <
@@ -4387,6 +5293,26 @@ class $$PassageTableTableManager
                           referencedColumn: 'passage_id',
                           typedResults: items,
                         ),
+                      if (questionRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ContentPassageRow,
+                          $PassageTable,
+                          ContentQuestionRow,
+                          $QuestionTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PassageTableReferences
+                              ._questionRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PassageTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).questionRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'passage_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -4412,6 +5338,7 @@ typedef $$PassageTableProcessedTableManager =
         bool paragraphRefs,
         bool gapRefs,
         bool partBOptionRefs,
+        bool questionRefs,
       })
     >;
 typedef $$ParagraphTableCreateCompanionBuilder = ParagraphCompanion Function({
@@ -6005,6 +6932,774 @@ typedef $$PartBOptionTableProcessedTableManager =
       ContentPartBOptionRow,
       PrefetchHooks Function({bool passageId})
     >;
+typedef $$QuestionTableCreateCompanionBuilder = QuestionCompanion Function({
+  Value<int> id,
+  required int passageId,
+  required int number,
+  required String stemEn,
+  required String answerKey,
+  Value<String?> explanation,
+  Value<String?> explanationSource,
+});
+typedef $$QuestionTableUpdateCompanionBuilder = QuestionCompanion Function({
+  Value<int> id,
+  Value<int> passageId,
+  Value<int> number,
+  Value<String> stemEn,
+  Value<String> answerKey,
+  Value<String?> explanation,
+  Value<String?> explanationSource,
+});
+
+final class $$QuestionTableReferences
+    extends
+        BaseReferences<_$ContentDatabase, $QuestionTable, ContentQuestionRow> {
+  $$QuestionTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $PassageTable _passageIdTable(_$ContentDatabase db) =>
+      db.passage.createAlias('question__passage_id__passage__id');
+
+  $$PassageTableProcessedTableManager get passageId {
+    final $_column = $_itemColumn<int>('passage_id')!;
+
+    final manager = $$PassageTableTableManager(
+      $_db,
+      $_db.passage,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_passageIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $QuestionOptionTable,
+    List<ContentQuestionOptionRow>
+  >
+  _questionOptionRefsTable(_$ContentDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.questionOption,
+        aliasName: 'question__id__question_option__question_id',
+      );
+
+  $$QuestionOptionTableProcessedTableManager get questionOptionRefs {
+    final manager = $$QuestionOptionTableTableManager(
+      $_db,
+      $_db.questionOption,
+    ).filter((f) => f.questionId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_questionOptionRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$QuestionTableFilterComposer
+    extends Composer<_$ContentDatabase, $QuestionTable> {
+  $$QuestionTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get number => $composableBuilder(
+    column: $table.number,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get stemEn => $composableBuilder(
+    column: $table.stemEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get answerKey => $composableBuilder(
+    column: $table.answerKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get explanation => $composableBuilder(
+    column: $table.explanation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get explanationSource => $composableBuilder(
+    column: $table.explanationSource,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$PassageTableFilterComposer get passageId {
+    final $$PassageTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.passageId,
+      referencedTable: $db.passage,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PassageTableFilterComposer(
+            $db: $db,
+            $table: $db.passage,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> questionOptionRefs(
+    Expression<bool> Function($$QuestionOptionTableFilterComposer f) f,
+  ) {
+    final $$QuestionOptionTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.questionOption,
+      getReferencedColumn: (t) => t.questionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$QuestionOptionTableFilterComposer(
+            $db: $db,
+            $table: $db.questionOption,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$QuestionTableOrderingComposer
+    extends Composer<_$ContentDatabase, $QuestionTable> {
+  $$QuestionTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get number => $composableBuilder(
+    column: $table.number,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get stemEn => $composableBuilder(
+    column: $table.stemEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get answerKey => $composableBuilder(
+    column: $table.answerKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get explanation => $composableBuilder(
+    column: $table.explanation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get explanationSource => $composableBuilder(
+    column: $table.explanationSource,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$PassageTableOrderingComposer get passageId {
+    final $$PassageTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.passageId,
+      referencedTable: $db.passage,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PassageTableOrderingComposer(
+            $db: $db,
+            $table: $db.passage,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$QuestionTableAnnotationComposer
+    extends Composer<_$ContentDatabase, $QuestionTable> {
+  $$QuestionTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get number =>
+      $composableBuilder(column: $table.number, builder: (column) => column);
+
+  GeneratedColumn<String> get stemEn =>
+      $composableBuilder(column: $table.stemEn, builder: (column) => column);
+
+  GeneratedColumn<String> get answerKey =>
+      $composableBuilder(column: $table.answerKey, builder: (column) => column);
+
+  GeneratedColumn<String> get explanation => $composableBuilder(
+    column: $table.explanation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get explanationSource => $composableBuilder(
+    column: $table.explanationSource,
+    builder: (column) => column,
+  );
+
+  $$PassageTableAnnotationComposer get passageId {
+    final $$PassageTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.passageId,
+      referencedTable: $db.passage,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PassageTableAnnotationComposer(
+            $db: $db,
+            $table: $db.passage,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> questionOptionRefs<T extends Object>(
+    Expression<T> Function($$QuestionOptionTableAnnotationComposer a) f,
+  ) {
+    final $$QuestionOptionTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.questionOption,
+      getReferencedColumn: (t) => t.questionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$QuestionOptionTableAnnotationComposer(
+            $db: $db,
+            $table: $db.questionOption,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$QuestionTableTableManager
+    extends
+        RootTableManager<
+          _$ContentDatabase,
+          $QuestionTable,
+          ContentQuestionRow,
+          $$QuestionTableFilterComposer,
+          $$QuestionTableOrderingComposer,
+          $$QuestionTableAnnotationComposer,
+          $$QuestionTableCreateCompanionBuilder,
+          $$QuestionTableUpdateCompanionBuilder,
+          (ContentQuestionRow, $$QuestionTableReferences),
+          ContentQuestionRow,
+          PrefetchHooks Function({bool passageId, bool questionOptionRefs})
+        > {
+  $$QuestionTableTableManager(_$ContentDatabase db, $QuestionTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$QuestionTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$QuestionTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$QuestionTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> passageId = const Value.absent(),
+                Value<int> number = const Value.absent(),
+                Value<String> stemEn = const Value.absent(),
+                Value<String> answerKey = const Value.absent(),
+                Value<String?> explanation = const Value.absent(),
+                Value<String?> explanationSource = const Value.absent(),
+              }) => QuestionCompanion(
+                id: id,
+                passageId: passageId,
+                number: number,
+                stemEn: stemEn,
+                answerKey: answerKey,
+                explanation: explanation,
+                explanationSource: explanationSource,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int passageId,
+                required int number,
+                required String stemEn,
+                required String answerKey,
+                Value<String?> explanation = const Value.absent(),
+                Value<String?> explanationSource = const Value.absent(),
+              }) => QuestionCompanion.insert(
+                id: id,
+                passageId: passageId,
+                number: number,
+                stemEn: stemEn,
+                answerKey: answerKey,
+                explanation: explanation,
+                explanationSource: explanationSource,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$QuestionTable, ContentQuestionRow>(table),
+                  $$QuestionTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({passageId = false, questionOptionRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (questionOptionRefs) db.questionOption,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (passageId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.passageId,
+                            referencedTable: $$QuestionTableReferences
+                                ._passageIdTable(db),
+                            referencedColumn: $$QuestionTableReferences
+                                ._passageIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (questionOptionRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ContentQuestionRow,
+                          $QuestionTable,
+                          ContentQuestionOptionRow,
+                          $QuestionOptionTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$QuestionTableReferences
+                              ._questionOptionRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$QuestionTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).questionOptionRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'question_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$QuestionTableProcessedTableManager =
+    ProcessedTableManager<
+      _$ContentDatabase,
+      $QuestionTable,
+      ContentQuestionRow,
+      $$QuestionTableFilterComposer,
+      $$QuestionTableOrderingComposer,
+      $$QuestionTableAnnotationComposer,
+      $$QuestionTableCreateCompanionBuilder,
+      $$QuestionTableUpdateCompanionBuilder,
+      (ContentQuestionRow, $$QuestionTableReferences),
+      ContentQuestionRow,
+      PrefetchHooks Function({bool passageId, bool questionOptionRefs})
+    >;
+typedef $$QuestionOptionTableCreateCompanionBuilder =
+    QuestionOptionCompanion Function({
+      Value<int> id,
+      required int questionId,
+      required String optionKey,
+      required int ordinal,
+      required String textEn,
+    });
+typedef $$QuestionOptionTableUpdateCompanionBuilder =
+    QuestionOptionCompanion Function({
+      Value<int> id,
+      Value<int> questionId,
+      Value<String> optionKey,
+      Value<int> ordinal,
+      Value<String> textEn,
+    });
+
+final class $$QuestionOptionTableReferences
+    extends
+        BaseReferences<
+          _$ContentDatabase,
+          $QuestionOptionTable,
+          ContentQuestionOptionRow
+        > {
+  $$QuestionOptionTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $QuestionTable _questionIdTable(_$ContentDatabase db) =>
+      db.question.createAlias('question_option__question_id__question__id');
+
+  $$QuestionTableProcessedTableManager get questionId {
+    final $_column = $_itemColumn<int>('question_id')!;
+
+    final manager = $$QuestionTableTableManager(
+      $_db,
+      $_db.question,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_questionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$QuestionOptionTableFilterComposer
+    extends Composer<_$ContentDatabase, $QuestionOptionTable> {
+  $$QuestionOptionTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get optionKey => $composableBuilder(
+    column: $table.optionKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get ordinal => $composableBuilder(
+    column: $table.ordinal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get textEn => $composableBuilder(
+    column: $table.textEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$QuestionTableFilterComposer get questionId {
+    final $$QuestionTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.questionId,
+      referencedTable: $db.question,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$QuestionTableFilterComposer(
+            $db: $db,
+            $table: $db.question,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$QuestionOptionTableOrderingComposer
+    extends Composer<_$ContentDatabase, $QuestionOptionTable> {
+  $$QuestionOptionTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get optionKey => $composableBuilder(
+    column: $table.optionKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get ordinal => $composableBuilder(
+    column: $table.ordinal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get textEn => $composableBuilder(
+    column: $table.textEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$QuestionTableOrderingComposer get questionId {
+    final $$QuestionTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.questionId,
+      referencedTable: $db.question,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$QuestionTableOrderingComposer(
+            $db: $db,
+            $table: $db.question,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$QuestionOptionTableAnnotationComposer
+    extends Composer<_$ContentDatabase, $QuestionOptionTable> {
+  $$QuestionOptionTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get optionKey =>
+      $composableBuilder(column: $table.optionKey, builder: (column) => column);
+
+  GeneratedColumn<int> get ordinal =>
+      $composableBuilder(column: $table.ordinal, builder: (column) => column);
+
+  GeneratedColumn<String> get textEn =>
+      $composableBuilder(column: $table.textEn, builder: (column) => column);
+
+  $$QuestionTableAnnotationComposer get questionId {
+    final $$QuestionTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.questionId,
+      referencedTable: $db.question,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$QuestionTableAnnotationComposer(
+            $db: $db,
+            $table: $db.question,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$QuestionOptionTableTableManager
+    extends
+        RootTableManager<
+          _$ContentDatabase,
+          $QuestionOptionTable,
+          ContentQuestionOptionRow,
+          $$QuestionOptionTableFilterComposer,
+          $$QuestionOptionTableOrderingComposer,
+          $$QuestionOptionTableAnnotationComposer,
+          $$QuestionOptionTableCreateCompanionBuilder,
+          $$QuestionOptionTableUpdateCompanionBuilder,
+          (ContentQuestionOptionRow, $$QuestionOptionTableReferences),
+          ContentQuestionOptionRow,
+          PrefetchHooks Function({bool questionId})
+        > {
+  $$QuestionOptionTableTableManager(
+    _$ContentDatabase db,
+    $QuestionOptionTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$QuestionOptionTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$QuestionOptionTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$QuestionOptionTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> questionId = const Value.absent(),
+                Value<String> optionKey = const Value.absent(),
+                Value<int> ordinal = const Value.absent(),
+                Value<String> textEn = const Value.absent(),
+              }) => QuestionOptionCompanion(
+                id: id,
+                questionId: questionId,
+                optionKey: optionKey,
+                ordinal: ordinal,
+                textEn: textEn,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int questionId,
+                required String optionKey,
+                required int ordinal,
+                required String textEn,
+              }) => QuestionOptionCompanion.insert(
+                id: id,
+                questionId: questionId,
+                optionKey: optionKey,
+                ordinal: ordinal,
+                textEn: textEn,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$QuestionOptionTable, ContentQuestionOptionRow>(
+                    table,
+                  ),
+                  $$QuestionOptionTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({questionId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (questionId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.questionId,
+                        referencedTable: $$QuestionOptionTableReferences
+                            ._questionIdTable(db),
+                        referencedColumn: $$QuestionOptionTableReferences
+                            ._questionIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$QuestionOptionTableProcessedTableManager =
+    ProcessedTableManager<
+      _$ContentDatabase,
+      $QuestionOptionTable,
+      ContentQuestionOptionRow,
+      $$QuestionOptionTableFilterComposer,
+      $$QuestionOptionTableOrderingComposer,
+      $$QuestionOptionTableAnnotationComposer,
+      $$QuestionOptionTableCreateCompanionBuilder,
+      $$QuestionOptionTableUpdateCompanionBuilder,
+      (ContentQuestionOptionRow, $$QuestionOptionTableReferences),
+      ContentQuestionOptionRow,
+      PrefetchHooks Function({bool questionId})
+    >;
 
 class $ContentDatabaseManager {
   final _$ContentDatabase _db;
@@ -6021,4 +7716,8 @@ class $ContentDatabaseManager {
   $$GapTableTableManager get gap => $$GapTableTableManager(_db, _db.gap);
   $$PartBOptionTableTableManager get partBOption =>
       $$PartBOptionTableTableManager(_db, _db.partBOption);
+  $$QuestionTableTableManager get question =>
+      $$QuestionTableTableManager(_db, _db.question);
+  $$QuestionOptionTableTableManager get questionOption =>
+      $$QuestionOptionTableTableManager(_db, _db.questionOption);
 }

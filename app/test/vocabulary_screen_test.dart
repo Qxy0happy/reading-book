@@ -298,6 +298,7 @@ void main() {
       aiConfigRepository: aiConfigRepository,
       explanationCacheRepository: cacheRepository,
       vocabularyRepository: vocabularyRepository,
+      questionChatRepository: FakeQuestionChatRepository(),
       aiGateway: gateway,
       dispose: () async {},
     );

@@ -72,3 +72,16 @@ abstract interface class VocabularyRepository {
     required VocabularyStatus status,
   });
 }
+
+abstract interface class QuestionChatRepository {
+  Stream<List<QuestionChatMessage>> watchMessages(
+    String passageKey,
+    int questionNumber,
+  );
+
+  Future<void> append(QuestionChatMessage message);
+
+  Future<void> clear(String passageKey, int questionNumber);
+
+  Future<Set<int>> questionNumbersWithMessages(String passageKey);
+}

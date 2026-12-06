@@ -147,10 +147,39 @@ class AiGateway {
       apiKey: apiKey,
       model: model,
       thinkingEffort: thinkingEffort,
-      query: query,
-      sentence: sentence,
-      paragraph: paragraph,
-      sentenceTranslation: sentenceTranslation,
+      messages: [
+        {'role': 'system', 'content': buildExplanationSystemPrompt()},
+        {
+          'role': 'user',
+          'content': buildExplanationUserPrompt(
+            query: query,
+            sentence: sentence,
+            paragraph: paragraph,
+            sentenceTranslation: sentenceTranslation,
+          ),
+        },
+      ],
+    );
+    return runner.stream;
+  }
+
+  /// 通用多轮流式 chat；消息顺序由调用方决定，本方法不注入提示词。
+  Stream<AiStreamEvent> streamChat({
+    required String baseUrl,
+    required String apiKey,
+    required String model,
+    required ThinkingEffort thinkingEffort,
+    required List<Map<String, String>> messages,
+    int? maxTokens,
+  }) {
+    final runner = _StreamRunner(
+      gateway: this,
+      baseUrl: baseUrl,
+      apiKey: apiKey,
+      model: model,
+      thinkingEffort: thinkingEffort,
+      messages: List<Map<String, String>>.unmodifiable(messages),
+      maxTokens: maxTokens,
     );
     return runner.stream;
   }
@@ -196,10 +225,8 @@ class _StreamRunner {
     required this.apiKey,
     required this.model,
     required this.thinkingEffort,
-    required this.query,
-    required this.sentence,
-    required this.paragraph,
-    required this.sentenceTranslation,
+    required this.messages,
+    this.maxTokens,
   }) {
     _controller = StreamController<AiStreamEvent>(
       onListen: () {
@@ -215,10 +242,8 @@ class _StreamRunner {
   final String apiKey;
   final String model;
   final ThinkingEffort thinkingEffort;
-  final String query;
-  final String sentence;
-  final String paragraph;
-  final String? sentenceTranslation;
+  final List<Map<String, String>> messages;
+  final int? maxTokens;
 
   late final StreamController<AiStreamEvent> _controller;
   final Stopwatch _stopwatch = Stopwatch();
@@ -262,20 +287,10 @@ class _StreamRunner {
         ..body = jsonEncode(
           buildChatCompletionBody(
             model: model,
-            messages: [
-              {'role': 'system', 'content': buildExplanationSystemPrompt()},
-              {
-                'role': 'user',
-                'content': buildExplanationUserPrompt(
-                  query: query,
-                  sentence: sentence,
-                  paragraph: paragraph,
-                  sentenceTranslation: sentenceTranslation,
-                ),
-              },
-            ],
+            messages: messages,
             stream: true,
             thinkingEffort: thinkingEffort,
+            maxTokens: maxTokens,
           ),
         );
 

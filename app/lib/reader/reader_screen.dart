@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../bootstrap.dart';
 import '../domain/models.dart';
+import '../questions/question_screen.dart';
 import 'explanation_controller.dart';
 import 'reader_controller.dart';
 import 'text_selection.dart';
@@ -115,6 +116,15 @@ class _ReaderScreenState extends State<ReaderScreen> {
     );
   }
 
+  void _openQuestions(PassageContent content) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            QuestionScreen(dependencies: widget.dependencies, content: content),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -145,6 +155,15 @@ class _ReaderScreenState extends State<ReaderScreen> {
                         : Icons.bookmark_border,
                   ),
                   onPressed: _controller.toggleBookmark,
+                ),
+              if (content != null && content.questions.isNotEmpty)
+                TextButton(
+                  key: const ValueKey('reader-open-questions'),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  onPressed: () => _openQuestions(content),
+                  child: const Text('题目'),
                 ),
               if (content != null)
                 TextButton(

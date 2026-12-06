@@ -15,6 +15,7 @@ import 'data/content/content_database.dart';
 import 'data/content/content_repository_impl.dart';
 import 'data/progress/progress_database.dart';
 import 'data/progress/progress_repository_impl.dart';
+import 'data/progress/question_chat_repository_impl.dart';
 import 'domain/repositories.dart';
 import 'settings/settings_controller.dart';
 import 'shared/errors.dart';
@@ -25,7 +26,7 @@ import 'update/update_launcher.dart';
 import 'update/update_service.dart';
 
 const _contentAsset = 'assets/content.sqlite';
-const _contentSchemaVersion = 1;
+const _contentSchemaVersion = 2;
 
 class AppDependencies {
   const AppDependencies({
@@ -38,6 +39,7 @@ class AppDependencies {
     required this.aiConfigRepository,
     required this.explanationCacheRepository,
     required this.vocabularyRepository,
+    required this.questionChatRepository,
     required this.aiGateway,
     this.updateController,
   });
@@ -50,6 +52,7 @@ class AppDependencies {
   final AiConfigRepository aiConfigRepository;
   final ExplanationCacheRepository explanationCacheRepository;
   final VocabularyRepository vocabularyRepository;
+  final QuestionChatRepository questionChatRepository;
   final AiGateway aiGateway;
   final UpdateController? updateController;
   final Future<void> Function() dispose;
@@ -112,6 +115,7 @@ Future<AppDependencies> bootstrap({
     progressDb,
   );
   final vocabularyRepository = DriftVocabularyRepository(progressDb);
+  final questionChatRepository = DriftQuestionChatRepository(progressDb);
   final aiGateway = AiGateway();
   final updateController = UpdateController(
     service: HttpUpdateService(http.Client()),
@@ -134,6 +138,7 @@ Future<AppDependencies> bootstrap({
     aiConfigRepository: aiConfigRepository,
     explanationCacheRepository: explanationCacheRepository,
     vocabularyRepository: vocabularyRepository,
+    questionChatRepository: questionChatRepository,
     aiGateway: aiGateway,
     updateController: updateController,
     dispose: () async {

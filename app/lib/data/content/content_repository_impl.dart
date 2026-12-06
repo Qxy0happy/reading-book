@@ -108,7 +108,48 @@ class DriftContentRepository implements ContentRepository {
               ..orderBy([(table) => OrderingTerm.asc(table.ordinal)]))
             .get();
 
+    final questionRows =
+        await (_db.select(_db.question)
+              ..where((table) => table.passageId.equals(passageRow.id))
+              ..orderBy([(table) => OrderingTerm.asc(table.number)]))
+            .get();
+    final questionIds = questionRows.map((row) => row.id).toList();
+    final questionOptionRows = questionIds.isEmpty
+        ? <content_db.ContentQuestionOptionRow>[]
+        : await (_db.select(_db.questionOption)
+                ..where((table) => table.questionId.isIn(questionIds))
+                ..orderBy([
+                  (table) => OrderingTerm.asc(table.questionId),
+                  (table) => OrderingTerm.asc(table.ordinal),
+                ]))
+              .get();
+    final optionsByQuestion = <int, List<QuestionOption>>{};
+    for (final row in questionOptionRows) {
+      optionsByQuestion
+          .putIfAbsent(row.questionId, () => [])
+          .add(
+            QuestionOption(
+              key: row.optionKey,
+              ordinal: row.ordinal,
+              textEn: row.textEn,
+            ),
+          );
+    }
+    final questions = questionRows
+        .map(
+          (row) => Question(
+            number: row.number,
+            stemEn: row.stemEn,
+            options: optionsByQuestion[row.id] ?? const [],
+            answerKey: row.answerKey,
+            explanation: row.explanation,
+            explanationSource: row.explanationSource,
+          ),
+        )
+        .toList(growable: false);
+
     return PassageContent(
+      questions: questions,
       passage: Passage(
         key: passageRow.key,
         year: paperRow.year,

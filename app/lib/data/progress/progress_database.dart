@@ -123,6 +123,23 @@ class VocabularyEntryTable extends Table {
   ];
 }
 
+@DataClassName('QuestionChatMessageRow')
+class QuestionChatMessageTable extends Table {
+  @override
+  String get tableName => 'question_chat_message';
+
+  TextColumn get id => text()();
+  TextColumn get passageKey => text()();
+  IntColumn get questionNumber => integer()();
+  TextColumn get role => text()();
+  TextColumn get content => text()();
+  TextColumn get modelName => text().nullable()();
+  IntColumn get createdAt => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 @DriftDatabase(
   tables: [
     BookmarkTable,
@@ -131,13 +148,14 @@ class VocabularyEntryTable extends Table {
     AiConfigTable,
     ExplanationCacheTable,
     VocabularyEntryTable,
+    QuestionChatMessageTable,
   ],
 )
 class ProgressDatabase extends _$ProgressDatabase {
   ProgressDatabase(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -147,6 +165,9 @@ class ProgressDatabase extends _$ProgressDatabase {
         await migrator.createTable(aiConfigTable);
         await migrator.createTable(explanationCacheTable);
         await migrator.createTable(vocabularyEntryTable);
+      }
+      if (from < 3) {
+        await migrator.createTable(questionChatMessageTable);
       }
     },
   );

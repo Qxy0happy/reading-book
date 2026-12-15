@@ -680,3 +680,112 @@ class VocabularyEntry {
     updatedAt: updatedAt ?? this.updatedAt,
   );
 }
+
+@immutable
+class MethodModule {
+  const MethodModule({
+    required this.key,
+    required this.title,
+    required this.subtitle,
+    required this.tagline,
+    required this.author,
+    required this.sourceNote,
+    required this.sourceList,
+    required this.scopeNote,
+    required this.displayOrder,
+  });
+
+  final String key;
+  final String title;
+  final String subtitle;
+  final String tagline;
+  final String author;
+  final String sourceNote;
+  final String sourceList;
+  final String scopeNote;
+  final int displayOrder;
+}
+
+enum MethodDocumentKind { core, chapter, cheatsheet, glossary, patterns }
+
+extension MethodDocumentKindWire on MethodDocumentKind {
+  String get wireName => switch (this) {
+    MethodDocumentKind.core => 'core',
+    MethodDocumentKind.chapter => 'chapter',
+    MethodDocumentKind.cheatsheet => 'cheatsheet',
+    MethodDocumentKind.glossary => 'glossary',
+    MethodDocumentKind.patterns => 'patterns',
+  };
+}
+
+MethodDocumentKind methodDocumentKindFromWire(String value) => switch (value) {
+  'core' => MethodDocumentKind.core,
+  'chapter' => MethodDocumentKind.chapter,
+  'cheatsheet' => MethodDocumentKind.cheatsheet,
+  'glossary' => MethodDocumentKind.glossary,
+  'patterns' => MethodDocumentKind.patterns,
+  _ => throw StateError('unknown method document kind: $value'),
+};
+
+@immutable
+class MethodDocument {
+  const MethodDocument({
+    required this.kind,
+    required this.key,
+    required this.title,
+    required this.summary,
+    required this.ordinal,
+    required this.markdown,
+  });
+
+  final MethodDocumentKind kind;
+  final String key;
+  final String title;
+  final String summary;
+  final int ordinal;
+  final String markdown;
+}
+
+@immutable
+class WizardOption {
+  const WizardOption({
+    required this.ordinal,
+    required this.label,
+    required this.resultTitle,
+    required this.resultBody,
+  });
+
+  final int ordinal;
+  final String label;
+  final String resultTitle;
+  final String resultBody;
+}
+
+@immutable
+class DecisionWizard {
+  const DecisionWizard({required this.prompt, required this.options});
+
+  final String prompt;
+  final List<WizardOption> options;
+}
+
+@immutable
+class MethodModuleDetail {
+  const MethodModuleDetail({
+    required this.module,
+    required this.core,
+    required this.chapters,
+    required this.cheatsheet,
+    required this.glossary,
+    required this.patterns,
+    required this.wizard,
+  });
+
+  final MethodModule module;
+  final MethodDocument core;
+  final List<MethodDocument> chapters;
+  final MethodDocument cheatsheet;
+  final MethodDocument glossary;
+  final MethodDocument patterns;
+  final DecisionWizard wizard;
+}

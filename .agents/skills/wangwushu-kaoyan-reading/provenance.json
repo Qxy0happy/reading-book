@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "generator": {
+    "name": "book-to-skill",
+    "version": "2.1.0"
+  },
+  "generated_on": "2026-12-17",
+  "extraction_mode": "text",
+  "total_sources": 3,
+  "sources": [
+    {
+      "filename": "考研英语[阅读]最后一招！速对15个以上！别问了！我真没招了[王无术].txt",
+      "sha256": "f37f91b62acf5875d952594f7b9eee79fbb355b0429a88d100eae05eba38f835",
+      "format": "txt",
+      "extraction_method": "plain-text"
+    },
+    {
+      "filename": "考研英语阅读“一图流”，傻瓜教程，快速做对四分之三！(考前3小时都来得及的零基础重学！).txt",
+      "sha256": "e58ba95943fbfa8dcc7c4882fe5a88e991fa0bd8ea3e679c7a4e985760d9df2a",
+      "format": "txt",
+      "extraction_method": "plain-text"
+    },
+    {
+      "filename": "考研阅读“一图流”实战最新真题.txt",
+      "sha256": "0c854fc0387f2d9af8e74fe87085f17c128807c42d9a2982c9a6a922720c4f42",
+      "format": "txt",
+      "extraction_method": "plain-text"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 import 'dart:async';
 
+import 'package:readingbook/ai/ai_request.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:readingbook/ai/ai_gateway.dart';
 import 'package:readingbook/domain/models.dart';
 import 'package:readingbook/reader/explanation_controller.dart';
 import 'package:readingbook/reader/text_selection.dart';
@@ -75,19 +75,18 @@ VocabularyEntry _vocabulary({
 void main() {
   late FakeAiConfigRepository configRepository;
   late FakeAiGateway gateway;
-  late FakeExplanationCacheRepository cacheRepository;
-  late FakeVocabularyRepository vocabularyRepository;
+  late FakeExplanationStore store;
   late ExplanationController controller;
 
-  ExplanationController create({bool cachedOnly = false}) {
+  ExplanationController create() {
     controller = ExplanationController(
       query: _query,
-      aiConfigRepository: configRepository,
-      gateway: gateway,
+      aiRequest: AiRequestRunner(
+        aiConfigRepository: configRepository,
+        gateway: gateway,
+      ),
       contentVersion: '2024-v1',
-      cacheRepository: cacheRepository,
-      vocabularyRepository: vocabularyRepository,
-      cachedOnly: cachedOnly,
+      explanationStore: store,
     );
     return controller;
   }
@@ -107,13 +106,11 @@ void main() {
   setUp(() {
     configRepository = FakeAiConfigRepository(active: _active());
     gateway = FakeAiGateway();
-    cacheRepository = FakeExplanationCacheRepository();
-    vocabularyRepository = FakeVocabularyRepository();
+    store = FakeExplanationStore();
   });
 
   tearDown(() async {
-    await cacheRepository.dispose();
-    await vocabularyRepository.dispose();
+    await store.dispose();
   });
 
   group('星标时机', () {
@@ -125,7 +122,7 @@ void main() {
       expect(controller.canStar, isFalse);
 
       await controller.toggleStar();
-      expect(vocabularyRepository.entries, isEmpty);
+      expect(store.entries, isEmpty);
 
       await complete();
 
@@ -137,7 +134,7 @@ void main() {
 
       expect(controller.isStarred, isTrue);
       expect(controller.canStar, isTrue);
-      final saved = vocabularyRepository.entries.single;
+      final saved = store.entries.single;
       expect(saved.passageKey, _query.passageKey);
       expect(saved.sentenceKey, _query.sentenceKey);
       expect(saved.paragraphKey, _query.paragraphKey);
@@ -151,12 +148,12 @@ void main() {
       await controller.toggleStar();
 
       expect(controller.isStarred, isFalse);
-      expect(vocabularyRepository.entries, isEmpty);
+      expect(store.entries, isEmpty);
     });
 
     test('缓存命中即使没有可用方案也可加入生词本', () async {
       configRepository.active = null;
-      await cacheRepository.save(_cached());
+      await store.saveGenerated(_cached());
       create();
 
       await controller.start();
@@ -167,12 +164,12 @@ void main() {
 
       await controller.toggleStar();
       expect(controller.isStarred, isTrue);
-      expect(vocabularyRepository.entries, hasLength(1));
+      expect(store.entries, hasLength(1));
     });
 
     test('已存在的生词在缓存命中时显示实心星并可移除', () async {
-      await vocabularyRepository.save(_vocabulary());
-      await cacheRepository.save(_cached());
+      await store.addVocabulary(_vocabulary());
+      await store.saveGenerated(_cached());
       create();
 
       await controller.start();
@@ -184,15 +181,13 @@ void main() {
       await controller.toggleStar();
 
       expect(controller.isStarred, isFalse);
-      expect(vocabularyRepository.entries, isEmpty);
-      expect(vocabularyRepository.removeCount, 1);
+      expect(store.entries, isEmpty);
+      expect(store.removeCount, 1);
     });
 
     test('已掌握的生词仍视为已收藏，星标形态不随状态改变', () async {
-      await vocabularyRepository.save(
-        _vocabulary(status: VocabularyStatus.mastered),
-      );
-      await cacheRepository.save(_cached());
+      await store.addVocabulary(_vocabulary(status: VocabularyStatus.mastered));
+      await store.saveGenerated(_cached());
       create();
 
       await controller.start();
@@ -202,7 +197,7 @@ void main() {
     });
 
     test('缓存缺失或版本不一致时不可星标', () async {
-      await cacheRepository.save(_cached(contentVersion: '2023-v9'));
+      await store.saveGenerated(_cached(contentVersion: '2023-v9'));
       create();
 
       await controller.start();
@@ -222,7 +217,7 @@ void main() {
 
     test('starBusy 期间不能重复提交', () async {
       final gate = Completer<void>();
-      vocabularyRepository.saveGate = gate.future;
+      store.vocabularySaveGate = gate.future;
       create();
       await controller.start();
       await complete();
@@ -233,37 +228,14 @@ void main() {
       expect(controller.canStar, isFalse);
 
       await controller.toggleStar();
-      expect(vocabularyRepository.saveCount, 1);
+      expect(store.vocabularySaveCount, 1);
 
       gate.complete();
       await first;
 
       expect(controller.starBusy, isFalse);
       expect(controller.isStarred, isTrue);
-      expect(vocabularyRepository.entries, hasLength(1));
-    });
-  });
-
-  group('cachedOnly', () {
-    test('缓存缺失时进入 stale 且不发起请求', () async {
-      create(cachedOnly: true);
-
-      await controller.start();
-
-      expect(controller.phase, ExplanationPhase.stale);
-      expect(controller.canStar, isFalse);
-      expect(gateway.requests, isEmpty);
-    });
-
-    test('缓存版本不一致时进入 stale 且不发起请求', () async {
-      await cacheRepository.save(_cached(contentVersion: '2023-v9'));
-      create(cachedOnly: true);
-
-      await controller.start();
-
-      expect(controller.phase, ExplanationPhase.stale);
-      expect(controller.explanation, isNull);
-      expect(gateway.requests, isEmpty);
+      expect(store.entries, hasLength(1));
     });
   });
 }

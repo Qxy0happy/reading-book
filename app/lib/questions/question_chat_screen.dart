@@ -36,8 +36,7 @@ class _QuestionChatScreenState extends State<QuestionChatScreen> {
       content: widget.content,
       question: widget.question,
       chatRepository: widget.dependencies.questionChatRepository,
-      aiConfigRepository: widget.dependencies.aiConfigRepository,
-      gateway: widget.dependencies.aiGateway,
+      aiRequest: widget.dependencies.aiRequestRunner,
     );
     _controller.addListener(_onControllerChanged);
     unawaited(_controller.load());

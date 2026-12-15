@@ -1,4 +1,4 @@
--- 内容库 content.sqlite schema v2（构建输入）
+-- 内容库 content.sqlite schema v3（构建输入）
 -- 权威定义：.scratch/reading-book/spec/content-schema.sql
 -- 只包含内容库表；进度库由 Flutter drift 管理。
 
@@ -144,8 +144,57 @@ CREATE TABLE question_option (
 
 CREATE INDEX idx_question_option_question ON question_option(question_id, ordinal);
 
+-- 方法内容：五个方法模块、模块文档与单屏决策向导。
+CREATE TABLE method_module (
+  id           INTEGER PRIMARY KEY,
+  key          TEXT NOT NULL UNIQUE,     -- planning/vocab/reading/cloze/writing
+  title        TEXT NOT NULL,
+  subtitle     TEXT NOT NULL,
+  tagline      TEXT NOT NULL,
+  author       TEXT NOT NULL,
+  source_note  TEXT NOT NULL,
+  source_list  TEXT NOT NULL,
+  scope_note   TEXT NOT NULL,
+  display_order INTEGER NOT NULL CHECK (display_order >= 1)
+);
+
+CREATE INDEX idx_method_module_order ON method_module(display_order);
+
+CREATE TABLE method_document (
+  id        INTEGER PRIMARY KEY,
+  module_id INTEGER NOT NULL REFERENCES method_module(id) ON DELETE CASCADE,
+  kind      TEXT NOT NULL CHECK (kind IN
+              ('core','chapter','cheatsheet','glossary','patterns')),
+  key       TEXT NOT NULL,
+  title     TEXT NOT NULL,
+  summary   TEXT NOT NULL DEFAULT '',
+  ordinal   INTEGER NOT NULL CHECK (ordinal >= 0),
+  markdown  TEXT NOT NULL,
+  UNIQUE (module_id, kind, key)
+);
+
+CREATE INDEX idx_method_document_module ON method_document(module_id, kind, ordinal);
+
+CREATE TABLE decision_wizard (
+  id        INTEGER PRIMARY KEY,
+  module_id INTEGER NOT NULL UNIQUE REFERENCES method_module(id) ON DELETE CASCADE,
+  prompt    TEXT NOT NULL
+);
+
+CREATE TABLE wizard_option (
+  id           INTEGER PRIMARY KEY,
+  wizard_id    INTEGER NOT NULL REFERENCES decision_wizard(id) ON DELETE CASCADE,
+  ordinal      INTEGER NOT NULL CHECK (ordinal >= 1),
+  label        TEXT NOT NULL,
+  result_title TEXT NOT NULL,
+  result_body  TEXT NOT NULL,
+  UNIQUE (wizard_id, ordinal)
+);
+
+CREATE INDEX idx_wizard_option_wizard ON wizard_option(wizard_id, ordinal);
+
 -- 内容版本。建议在 meta 中写入：
 --   schema_version, content_version, generated_at, source_audit
 -- 应用启动时比较 content_version；变化时替换内容库文件，
 
-PRAGMA user_version = 2;
+PRAGMA user_version = 3;

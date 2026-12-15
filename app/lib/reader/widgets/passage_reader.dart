@@ -5,6 +5,7 @@ import '../../domain/models.dart';
 import '../../shared/theme.dart';
 import '../reader_controller.dart';
 import '../text_selection.dart';
+import '../../vocabulary/vocabulary_entry.dart';
 
 class PassageReader extends StatelessWidget {
   const PassageReader({
@@ -184,18 +185,6 @@ class ParagraphBlock extends StatefulWidget {
   State<ParagraphBlock> createState() => _ParagraphBlockState();
 }
 
-class _UnderlineRange {
-  const _UnderlineRange({
-    required this.entry,
-    required this.start,
-    required this.end,
-  });
-
-  final VocabularyEntry entry;
-  final int start;
-  final int end;
-}
-
 class _ParagraphBlockState extends State<ParagraphBlock> {
   static const double _underlineOpacity = 0.45;
 
@@ -241,38 +230,13 @@ class _ParagraphBlockState extends State<ParagraphBlock> {
     }
   }
 
-  List<_UnderlineRange> _underlineRanges() {
-    final text = widget.paragraph.textEn;
-    final valid = <_UnderlineRange>[];
-    for (final entry in widget.vocabularyEntries) {
-      if (entry.paragraphKey != widget.paragraph.key) continue;
-      if (entry.status != VocabularyStatus.learning) continue;
-      if (entry.contentVersion != widget.contentVersion) continue;
-      if (entry.startOffset < 0 ||
-          entry.endOffset > text.length ||
-          entry.startOffset >= entry.endOffset) {
-        continue;
-      }
-      final occurrence = text.substring(entry.startOffset, entry.endOffset);
-      if (normalizeQuery(occurrence) != entry.normalizedText) continue;
-      valid.add(
-        _UnderlineRange(
-          entry: entry,
-          start: entry.startOffset,
-          end: entry.endOffset,
-        ),
+  List<VocabularyUnderlineRange> _underlineRanges() =>
+      vocabularyUnderlineRanges(
+        paragraphKey: widget.paragraph.key,
+        paragraphText: widget.paragraph.textEn,
+        contentVersion: widget.contentVersion,
+        entries: widget.vocabularyEntries,
       );
-    }
-    valid.sort((a, b) => a.start.compareTo(b.start));
-    final selected = <_UnderlineRange>[];
-    var cursor = 0;
-    for (final range in valid) {
-      if (range.start < cursor) continue;
-      selected.add(range);
-      cursor = range.end;
-    }
-    return selected;
-  }
 
   TextSpan _buildEnglishSpan(BuildContext context) {
     final text = widget.paragraph.textEn;

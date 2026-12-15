@@ -201,6 +201,130 @@ class DriftContentRepository implements ContentRepository {
     );
   }
 
+  @override
+  Future<List<MethodModule>> listMethodModules() async {
+    final rows = await (_db.select(
+      _db.methodModule,
+    )..orderBy([(table) => OrderingTerm.asc(table.displayOrder)])).get();
+    return rows
+        .map(
+          (row) => MethodModule(
+            key: row.key,
+            title: row.title,
+            subtitle: row.subtitle,
+            tagline: row.tagline,
+            author: row.author,
+            sourceNote: row.sourceNote,
+            sourceList: row.sourceList,
+            scopeNote: row.scopeNote,
+            displayOrder: row.displayOrder,
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  @override
+  Future<MethodModuleDetail> loadMethodModule(String moduleKey) async {
+    final moduleRow = await _findMethodModule(moduleKey);
+    final documentRows = await (_db.select(
+      _db.methodDocument,
+    )..where((table) => table.moduleId.equals(moduleRow.id))).get();
+    final byKind = <String, List<MethodDocument>>{};
+    for (final row in documentRows) {
+      final document = MethodDocument(
+        kind: methodDocumentKindFromWire(row.kind),
+        key: row.key,
+        title: row.title,
+        summary: row.summary,
+        ordinal: row.ordinal,
+        markdown: row.markdown,
+      );
+      byKind.putIfAbsent(row.kind, () => []).add(document);
+    }
+    for (final documents in byKind.values) {
+      documents.sort((a, b) => a.ordinal.compareTo(b.ordinal));
+    }
+    MethodDocument single(String kind) {
+      final documents = byKind[kind] ?? const <MethodDocument>[];
+      if (documents.length != 1) {
+        throw StateError(
+          '$moduleKey: expected one $kind document, got ${documents.length}',
+        );
+      }
+      return documents.single;
+    }
+
+    return MethodModuleDetail(
+      module: _methodModuleFromRow(moduleRow),
+      core: single('core'),
+      chapters: List.unmodifiable(
+        byKind['chapter'] ?? const <MethodDocument>[],
+      ),
+      cheatsheet: single('cheatsheet'),
+      glossary: single('glossary'),
+      patterns: single('patterns'),
+      wizard: await _loadWizard(moduleRow.id, moduleKey),
+    );
+  }
+
+  @override
+  Future<DecisionWizard> loadDecisionWizard(String moduleKey) async {
+    final moduleRow = await _findMethodModule(moduleKey);
+    return _loadWizard(moduleRow.id, moduleKey);
+  }
+
+  Future<content_db.ContentMethodModuleRow> _findMethodModule(
+    String moduleKey,
+  ) async {
+    final row = await (_db.select(
+      _db.methodModule,
+    )..where((table) => table.key.equals(moduleKey))).getSingleOrNull();
+    if (row == null) {
+      throw StateError('method module not found: $moduleKey');
+    }
+    return row;
+  }
+
+  MethodModule _methodModuleFromRow(content_db.ContentMethodModuleRow row) =>
+      MethodModule(
+        key: row.key,
+        title: row.title,
+        subtitle: row.subtitle,
+        tagline: row.tagline,
+        author: row.author,
+        sourceNote: row.sourceNote,
+        sourceList: row.sourceList,
+        scopeNote: row.scopeNote,
+        displayOrder: row.displayOrder,
+      );
+
+  Future<DecisionWizard> _loadWizard(int moduleId, String moduleKey) async {
+    final wizardRow = await (_db.select(
+      _db.decisionWizard,
+    )..where((table) => table.moduleId.equals(moduleId))).getSingleOrNull();
+    if (wizardRow == null) {
+      throw StateError('$moduleKey: decision wizard not found');
+    }
+    final optionRows =
+        await (_db.select(_db.wizardOption)
+              ..where((table) => table.wizardId.equals(wizardRow.id))
+              ..orderBy([(table) => OrderingTerm.asc(table.ordinal)]))
+            .get();
+    return DecisionWizard(
+      prompt: wizardRow.prompt,
+      options: optionRows
+          .map(
+            (row) => WizardOption(
+              ordinal: row.ordinal,
+              label: row.label,
+              resultTitle: row.resultTitle,
+              resultBody: row.resultBody,
+            ),
+          )
+          .toList(growable: false),
+    );
+  }
+
   Future<void> close() => _db.close();
 
   @override

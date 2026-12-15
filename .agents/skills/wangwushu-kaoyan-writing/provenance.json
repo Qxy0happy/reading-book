@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "generator": {
+    "name": "book-to-skill",
+    "version": "2.1.0"
+  },
+  "generated_on": "2026-12-17",
+  "extraction_mode": "text",
+  "total_sources": 16,
+  "sources": [
+    {
+      "filename": "1.前言：为什么要做极乐宝典.txt",
+      "sha256": "e13dc9ba984116a09ca9a4ebceb84f6236d8b5a18978be6ffbdbf8612ea4f697",
+      "format": "txt",
+      "extraction_method": "plain-text"
+    },
+    {
+      "filename": "2-4.大纲解读：击碎你的一切担心.txt",
+      "sha256": "229653acb7778eec549ea6c351cc68efe3e793f46f70b8296d37b9c07d3d3d05",
+      "format": "txt",
+      "extraction_method": "plain-text"
+    },
+    {
+      "filename": "5.1_小作文真题概述.txt",
+      "sha256": "28c570ce96be01656939b2c9ddcf0bbf42a3c9aadb33edfc11224b3d96e1278f",
+      "format": "txt",
+      "extraction_method": "plain-text"
+    },
+    {
+      "filename": "5.2_小作文“流氓“之路.txt",
+      "sha256": "174d77130cf3f035d6deac206e241532af35181986ef90fe7f80738bea3d0224",
+      "format": "txt",
+      "extraction_method": "plain-text"
+    },
+    {
+      "filename": "5.3_小作文真题带练.txt",
+      "sha256": "3436ef58a0cdfe400fd01e8a98619c64d7ba0ea154e4eb0ab23471cf37fbca6d",
+      "format": "txt",
+      "extraction_method": "plain-text"
+    },
+    {
+      "filename": "6.1.1大作文_图画第一段.txt",
+      "sha256": "8d553dd45eb0ebbb31dc2263767023b865aca6b6830fe412edb0d9138972a240",
+      "format": "txt",
+      "extraction_method": "plain-text"
+    },
+    {
+      "filename": "6.1.2_大作文_图表第一段.txt",
+      "sha256": "68108da2dcaebd1e51aab47537097a4a4903a7b30a56f25818928e9c8351c842",
+      "format": "txt",
+      "extraction_method": "plain-text"
+    },
+    {
+      "filename": "6.1.3_大作文_材料第一段.txt",
+      "sha256": "06bee8df7deb6d41a605581066e411c76d3a23825bda2b2a8dcd74276eda9d90",
+      "format": "txt",
+      "extraction_method": "plain-text"
+    },
+    {
+      "filename": "6.2_大作文“流氓”之路.txt",
+      "sha256": "f66e00424e33725b599284a05dc323c114f43f41ef354d8bd326ab4498fb207d",
+      "format": "txt",
+      "extraction_method": "plain-text"
+    },
+    {
+      "filename": "7.没背到主题词要放弃考试吗.txt",
+      "sha256": "a1d9da2d0dd048c84b721b0477ab47e2dc5c657b0ee8f2a486e8a7b266668a70",
+      "format": "txt",
+      "extraction_method": "plain-text"
+    },
+    {
+      "filename": "8.结语：没有人来到这个世界是为了学习英语.txt",
+      "sha256": "7f3aef2d22fca9728d8bee1381c4f03b0fc4d4ee068645d15e12cd0313fd8cd5",
+      "format": "txt",
+      "extraction_method": "plain-text"
+    },
+    {
+      "filename": "小作文无脑“抄题干”法，最后10天也来得及的作文邪修教程！(考前3小时都来得及的零基础重学！).txt",
+      "sha256": "fdde7b8acbf2c635fc44aedbb4b36288c8af3094aa8500b87111ad759c9fc71b",
+      "format": "txt",
+      "extraction_method": "plain-text"
+    },
+    {
+      "filename": "最后10天也来得及的作文教程！别问了！我真没招了[王无术].txt",
+      "sha256": "e4febe1ddfd6fba2ae2d7b0782112d8b9db1494d112e7a092b2ad9496ac538d3",
+      "format": "txt",
+      "extraction_method": "plain-text"
+    },
+    {
+      "filename": "考研大作文流氓默写法，最后10天也来得及的作文邪修教程！(考前3小时都来得及的零基础重学！).txt",
+      "sha256": "8186b28398abbe56bc26c707c72654672154fdf56d3f4ec234bccabaa947b8fa",
+      "format": "txt",
+      "extraction_method": "plain-text"
+    },
+    {
+      "filename": "考研英语[作文]最后一招！大作文流氓思路！别问了！我真没招了[王无术].txt",
+      "sha256": "23ffd34abc968c5889d4d72d1abab9285f36114eb54d918cd2ba199e91d922a8",
+      "format": "txt",
+      "extraction_method": "plain-text"
+    },
+    {
+      "filename": "考研英语[作文]最后一招！小作文直接抄材料！别问了！我真没招了[王无术].txt",
+      "sha256": "8bac96c9357791abaec31f6bc697e2400baad4efffee596e8b7891c2f7f2c45b",
+      "format": "txt",
+      "extraction_method": "plain-text"
+    }
+  ]
+}

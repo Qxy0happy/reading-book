@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:readingbook/ai/ai_gateway.dart';
+import 'package:readingbook/ai/ai_request.dart';
 import 'package:readingbook/ai/ai_protocol.dart';
 import 'package:readingbook/domain/models.dart';
 import 'package:readingbook/reader/explanation_controller.dart';
@@ -68,12 +68,9 @@ ActiveAiConfig _active() => ActiveAiConfig(
 class _TrackingController extends ExplanationController {
   _TrackingController({
     required super.query,
-    required super.aiConfigRepository,
-    required super.gateway,
+    required super.aiRequest,
     super.contentVersion = 'test',
-    super.cacheRepository,
-    super.vocabularyRepository,
-    super.cachedOnly,
+    super.explanationStore,
   });
 
   int disposeCount = 0;
@@ -174,16 +171,11 @@ _TrackingController _controller(
   FakeAiConfigRepository repository,
   FakeAiGateway gateway, {
   TextSelectionInfo query = _query,
-  FakeExplanationCacheRepository? cacheRepository,
-  FakeVocabularyRepository? vocabularyRepository,
-  bool cachedOnly = false,
+  FakeExplanationStore? explanationStore,
 }) => _TrackingController(
   query: query,
-  aiConfigRepository: repository,
-  gateway: gateway,
-  cacheRepository: cacheRepository,
-  vocabularyRepository: vocabularyRepository,
-  cachedOnly: cachedOnly,
+  aiRequest: AiRequestRunner(aiConfigRepository: repository, gateway: gateway),
+  explanationStore: explanationStore,
 );
 
 Explanation _cachedExplanation({
@@ -511,12 +503,12 @@ void main() {
   testWidgets('缓存命中直接展示旧释义、缓存模型与缓存命中状态且不请求', (tester) async {
     _setWindow(tester, const Size(800, 600));
     repository.active = null;
-    final cacheRepository = FakeExplanationCacheRepository();
-    await cacheRepository.save(_cachedExplanation());
+    final store = FakeExplanationStore();
+    await store.saveGenerated(_cachedExplanation());
     final controller = _controller(
       repository,
       gateway,
-      cacheRepository: cacheRepository,
+      explanationStore: store,
     );
     await controller.start();
     var settingsOpened = 0;
@@ -544,17 +536,17 @@ void main() {
 
     await tester.tap(find.byTooltip('关闭'));
     await tester.pumpAndSettle();
-    await cacheRepository.dispose();
+    await store.dispose();
   });
 
   testWidgets('重新生成在流式中禁用，成功后更新页脚模型与状态', (tester) async {
     _setWindow(tester, const Size(800, 600));
-    final cacheRepository = FakeExplanationCacheRepository();
-    await cacheRepository.save(_cachedExplanation());
+    final store = FakeExplanationStore();
+    await store.saveGenerated(_cachedExplanation());
     final controller = _controller(
       repository,
       gateway,
-      cacheRepository: cacheRepository,
+      explanationStore: store,
     );
     await controller.start();
     await _open(tester, controller);
@@ -596,42 +588,16 @@ void main() {
 
     await tester.tap(find.byTooltip('关闭'));
     await tester.pumpAndSettle();
-    await cacheRepository.dispose();
+    await store.dispose();
   });
 
-  testWidgets('cachedOnly 打开不请求，缓存命中后可手动重新生成', (tester) async {
-    _setWindow(tester, const Size(800, 600));
-    final cacheRepository = FakeExplanationCacheRepository();
-    await cacheRepository.save(_cachedExplanation());
-    final controller = _controller(
-      repository,
-      gateway,
-      cacheRepository: cacheRepository,
-      cachedOnly: true,
-    );
-    await controller.start();
-    await _open(tester, controller);
-
-    expect(gateway.requests, isEmpty);
-    final buttonFinder = find.byKey(const ValueKey('explanation-regenerate'));
-    expect(tester.widget<IconButton>(buttonFinder).onPressed, isNotNull);
-
-    await tester.tap(buttonFinder);
-    await tester.pump();
-    expect(controller.phase, ExplanationPhase.streaming);
-    expect(gateway.requests, hasLength(1));
-
-    await tester.tap(find.byTooltip('关闭'));
-    await tester.pumpAndSettle();
-    await cacheRepository.dispose();
-  });
   testWidgets('完成后星标可用，点击加入生词本变为实心并可再次移除', (tester) async {
     _setWindow(tester, const Size(800, 600));
-    final vocabularyRepository = FakeVocabularyRepository();
+    final store = FakeExplanationStore();
     final controller = _controller(
       repository,
       gateway,
-      vocabularyRepository: vocabularyRepository,
+      explanationStore: store,
     );
     await _finish(tester, controller, gateway);
     await _open(tester, controller);
@@ -644,30 +610,27 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byIcon(Icons.star), findsOneWidget);
-    expect(vocabularyRepository.entries, hasLength(1));
-    expect(
-      vocabularyRepository.entries.single.status,
-      VocabularyStatus.learning,
-    );
+    expect(store.entries, hasLength(1));
+    expect(store.entries.single.status, VocabularyStatus.learning);
 
     await tester.tap(star);
     await tester.pumpAndSettle();
 
     expect(find.byIcon(Icons.star_border), findsOneWidget);
-    expect(vocabularyRepository.entries, isEmpty);
+    expect(store.entries, isEmpty);
 
     await tester.tap(find.byTooltip('关闭'));
     await tester.pumpAndSettle();
-    await vocabularyRepository.dispose();
+    await store.dispose();
   });
 
   testWidgets('流式期间星标禁用，完成后启用', (tester) async {
     _setWindow(tester, const Size(800, 600));
-    final vocabularyRepository = FakeVocabularyRepository();
+    final store = FakeExplanationStore();
     final controller = _controller(
       repository,
       gateway,
-      vocabularyRepository: vocabularyRepository,
+      explanationStore: store,
     );
     await tester.runAsync(() async {
       await controller.start();
@@ -702,6 +665,6 @@ void main() {
 
     await tester.tap(find.byTooltip('关闭'));
     await tester.pumpAndSettle();
-    await vocabularyRepository.dispose();
+    await store.dispose();
   });
 }

@@ -10,6 +10,7 @@ import 'package:readingbook/shared/theme.dart';
 import 'package:readingbook/vocabulary/vocabulary_screen.dart';
 
 import 'fakes.dart';
+import 'method_fixtures.dart';
 
 const _passageA = '2024-A-T1';
 const _passageB = '2023-A-T1';
@@ -102,60 +103,6 @@ PassageContent _contentC() => _content(
   sentenceKey: _sentenceC,
 );
 
-const _twoSentenceText = 'The word appears here. Another word appears later.';
-const _twoSentenceParagraph = '$_passageA-P02';
-const _twoSentenceS01 = '$_passageA-P02-S01';
-const _twoSentenceS02 = '$_passageA-P02-S02';
-
-PassageContent _contentTwoSentences() => PassageContent(
-  passage: Passage(
-    key: _passageA,
-    year: 2024,
-    part: 'A',
-    textNo: 1,
-    titleZh: '篇目 2024',
-    titleEn: null,
-    sourceNote: null,
-    wordCount: _twoSentenceText.split(' ').length,
-    partBType: null,
-    displayOrder: 0,
-  ),
-  paragraphs: [
-    Paragraph(
-      key: _twoSentenceParagraph,
-      ordinal: 2,
-      label: null,
-      headingEn: null,
-      headingZh: null,
-      speaker: null,
-      textEn: _twoSentenceText,
-      textZh: '译文。',
-      translationSource: 'source',
-      translationStatus: 'source',
-    ),
-  ],
-  sentencesByParagraph: {
-    _twoSentenceParagraph: [
-      Sentence(
-        key: _twoSentenceS01,
-        ordinal: 1,
-        textEn: 'The word appears here.',
-        textZh: '词出现在这里。',
-        examNo: null,
-      ),
-      Sentence(
-        key: _twoSentenceS02,
-        ordinal: 2,
-        textEn: 'Another word appears later.',
-        textZh: '另一个词稍后出现。',
-        examNo: null,
-      ),
-    ],
-  },
-  gaps: const [],
-  options: const [],
-);
-
 class _MultiContentRepository implements ContentRepository {
   _MultiContentRepository(List<PassageContent> contents)
     : _byKey = {for (final content in contents) content.passage.key: content},
@@ -192,6 +139,22 @@ class _MultiContentRepository implements ContentRepository {
 
   @override
   Future<String> readContentVersion() async => 'test';
+
+  @override
+  Future<List<MethodModule>> listMethodModules() async =>
+      methodModulesFixture();
+
+  @override
+  Future<MethodModuleDetail> loadMethodModule(String moduleKey) async {
+    final module = methodModulesFixture().firstWhere(
+      (item) => item.key == moduleKey,
+    );
+    return methodModuleDetailFixture(module);
+  }
+
+  @override
+  Future<DecisionWizard> loadDecisionWizard(String moduleKey) async =>
+      decisionWizardFixture();
 }
 
 ActiveAiConfig _active() => const ActiveAiConfig(
@@ -267,8 +230,7 @@ Explanation _cacheFor(
 );
 
 void main() {
-  late FakeVocabularyRepository vocabularyRepository;
-  late FakeExplanationCacheRepository cacheRepository;
+  late FakeExplanationStore store;
   late FakeAiConfigRepository aiConfigRepository;
   late FakeAiGateway gateway;
   late FakeProgressRepository progressRepository;
@@ -279,8 +241,7 @@ void main() {
     List<PassageContent>? contents,
     bool withActiveConfig = true,
   }) async {
-    vocabularyRepository = FakeVocabularyRepository();
-    cacheRepository = FakeExplanationCacheRepository();
+    store = FakeExplanationStore();
     aiConfigRepository = FakeAiConfigRepository(
       active: withActiveConfig ? _active() : null,
     );
@@ -296,16 +257,14 @@ void main() {
       settingsController: settingsController,
       contentVersion: 'test',
       aiConfigRepository: aiConfigRepository,
-      explanationCacheRepository: cacheRepository,
-      vocabularyRepository: vocabularyRepository,
+      explanationStore: store,
       questionChatRepository: FakeQuestionChatRepository(),
       aiGateway: gateway,
       dispose: () async {},
     );
     addTearDown(settingsController.dispose);
     addTearDown(progressRepository.dispose);
-    addTearDown(cacheRepository.dispose);
-    addTearDown(vocabularyRepository.dispose);
+    addTearDown(store.dispose);
   }
 
   Future<void> pumpVocabulary(WidgetTester tester) async {
@@ -325,12 +284,12 @@ void main() {
     await setup();
     final learning = _entry();
     final mastered = _entryB().copyWith(status: VocabularyStatus.mastered);
-    await vocabularyRepository.save(learning);
-    await vocabularyRepository.save(mastered);
-    await cacheRepository.save(
+    await store.addVocabulary(learning);
+    await store.addVocabulary(mastered);
+    await store.saveGenerated(
       _cacheFor(learning, lemma: 'account for', contextMeaning: '本句表示解释。'),
     );
-    await cacheRepository.save(
+    await store.saveGenerated(
       _cacheFor(mastered, lemma: 'brisk', contextMeaning: '轻快的。'),
     );
 
@@ -365,12 +324,12 @@ void main() {
     await setup();
     final a = _entry();
     final b = _entryB();
-    await vocabularyRepository.save(a);
-    await vocabularyRepository.save(b);
-    await cacheRepository.save(
+    await store.addVocabulary(a);
+    await store.addVocabulary(b);
+    await store.saveGenerated(
       _cacheFor(a, lemma: 'account for', contextMeaning: '表示“解释”。'),
     );
-    await cacheRepository.save(
+    await store.saveGenerated(
       _cacheFor(b, lemma: 'brisk', contextMeaning: '轻快的。'),
     );
     await pumpVocabulary(tester);
@@ -406,12 +365,12 @@ void main() {
     await setup();
     final a = _entry();
     final b = _entryB();
-    await vocabularyRepository.save(a);
-    await vocabularyRepository.save(b);
-    await cacheRepository.save(
+    await store.addVocabulary(a);
+    await store.addVocabulary(b);
+    await store.saveGenerated(
       _cacheFor(a, lemma: 'account for', contextMeaning: '解释。'),
     );
-    await cacheRepository.save(
+    await store.saveGenerated(
       _cacheFor(b, lemma: 'brisk', contextMeaning: '轻快的。'),
     );
     await pumpVocabulary(tester);
@@ -430,8 +389,8 @@ void main() {
   testWidgets('标记已掌握后条目离开默认列表，取消后恢复', (tester) async {
     await setup();
     final a = _entry();
-    await vocabularyRepository.save(a);
-    await cacheRepository.save(
+    await store.addVocabulary(a);
+    await store.saveGenerated(
       _cacheFor(a, lemma: 'account for', contextMeaning: '解释。'),
     );
     await pumpVocabulary(tester);
@@ -441,10 +400,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(
-      vocabularyRepository.entries.single.status,
-      VocabularyStatus.mastered,
-    );
+    expect(store.entries.single.status, VocabularyStatus.mastered);
     expect(item(a.id), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('vocabulary-filter-mastered')));
@@ -455,10 +411,7 @@ void main() {
       find.descendant(of: item(a.id), matching: find.byTooltip('取消已掌握')),
     );
     await tester.pumpAndSettle();
-    expect(
-      vocabularyRepository.entries.single.status,
-      VocabularyStatus.learning,
-    );
+    expect(store.entries.single.status, VocabularyStatus.learning);
 
     await tester.tap(find.byKey(const ValueKey('vocabulary-filter-learning')));
     await tester.pumpAndSettle();
@@ -473,9 +426,9 @@ void main() {
       selectedText: 'delay',
       contentVersion: 'old',
     );
-    await vocabularyRepository.save(missing);
-    await vocabularyRepository.save(outdated);
-    await cacheRepository.save(
+    await store.addVocabulary(missing);
+    await store.addVocabulary(outdated);
+    await store.saveGenerated(
       _cacheFor(
         outdated,
         lemma: 'delay',
@@ -500,8 +453,8 @@ void main() {
   testWidgets('句键不存在时提示回到正文且不打开弹层', (tester) async {
     await setup();
     final a = _entry(sentenceKey: '$_passageA-P01-S99');
-    await vocabularyRepository.save(a);
-    await cacheRepository.save(
+    await store.addVocabulary(a);
+    await store.saveGenerated(
       _cacheFor(a, lemma: 'account for', contextMeaning: '解释。'),
     );
     await pumpVocabulary(tester);
@@ -517,7 +470,7 @@ void main() {
   testWidgets('stale 生词显示实心星，移除后列表实时更新', (tester) async {
     await setup();
     final a = _entry();
-    await vocabularyRepository.save(a);
+    await store.addVocabulary(a);
     await pumpVocabulary(tester);
     expect(item(a.id), findsOneWidget);
 
@@ -532,51 +485,18 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byIcon(Icons.star_border), findsOneWidget);
-    expect(vocabularyRepository.entries, isEmpty);
+    expect(store.entries, isEmpty);
 
     await tester.tap(find.byTooltip('关闭'));
     await tester.pumpAndSettle();
     expect(item(a.id), findsNothing);
   });
 
-  testWidgets('偏移失效时按句键回退，不会取到前一句的同词', (tester) async {
-    await setup(contents: [_contentTwoSentences()]);
-    const entry = VocabularyEntry(
-      id: 'vocab-second-sentence',
-      passageKey: _passageA,
-      paragraphKey: _twoSentenceParagraph,
-      sentenceKey: _twoSentenceS02,
-      selectedText: 'appears',
-      normalizedText: 'appears',
-      startOffset: 0,
-      endOffset: 0,
-      status: VocabularyStatus.learning,
-      contentVersion: 'test',
-      createdAt: 1,
-      updatedAt: 1,
-    );
-    await vocabularyRepository.save(entry);
-    await pumpVocabulary(tester);
-
-    await tester.tap(item(entry.id));
-    await tester.pumpAndSettle();
-
-    final quote = tester.widget<Text>(
-      find.byKey(const ValueKey('explanation-sentence-text')),
-    );
-    final text = quote.textSpan!.toPlainText();
-    expect(text, contains('Another word appears later.'));
-    expect(text, isNot(contains('The word appears here.')));
-
-    await tester.tap(find.byTooltip('关闭'));
-    await tester.pumpAndSettle();
-  });
-
   testWidgets('点击条目打开同一释义弹层并命中缓存', (tester) async {
     await setup();
     final a = _entry();
-    await vocabularyRepository.save(a);
-    await cacheRepository.save(
+    await store.addVocabulary(a);
+    await store.saveGenerated(
       _cacheFor(a, lemma: 'account for', contextMeaning: '本句表示解释。'),
     );
     await pumpVocabulary(tester);
@@ -601,7 +521,7 @@ void main() {
   testWidgets('点击缓存缺失条目打开弹层显示缓存已失效', (tester) async {
     await setup();
     final a = _entry();
-    await vocabularyRepository.save(a);
+    await store.addVocabulary(a);
     await pumpVocabulary(tester);
 
     await tester.tap(item(a.id));
@@ -635,8 +555,8 @@ void main() {
       startOffset: 0,
       endOffset: 0,
     );
-    await vocabularyRepository.save(outdated);
-    await cacheRepository.save(
+    await store.addVocabulary(outdated);
+    await store.saveGenerated(
       _cacheFor(
         outdated,
         lemma: 'account',
@@ -667,10 +587,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final cached = cacheRepository.entries.single;
+    final cached = store.caches.single;
     expect(cached.contentVersion, 'test');
     expect(cached.contextMeaning, '新释义。');
-    final updated = vocabularyRepository.entries.single;
+    final updated = store.entries.single;
     expect(updated.contentVersion, 'test');
     expect(updated.startOffset, _textA.indexOf('accounted'));
     expect(updated.endOffset, _textA.indexOf('accounted') + 'accounted'.length);

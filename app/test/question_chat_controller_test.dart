@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:readingbook/ai/ai_gateway.dart';
+import 'package:readingbook/ai/ai_request.dart';
 import 'package:readingbook/domain/models.dart';
 import 'package:readingbook/questions/question_chat_controller.dart';
 
@@ -14,9 +14,11 @@ QuestionChatController _controller({
   content: contentFixture(),
   question: questionFixture(),
   chatRepository: chat,
-  aiConfigRepository:
-      config ?? FakeAiConfigRepository(active: testActiveAiConfig()),
-  gateway: gateway,
+  aiRequest: AiRequestRunner(
+    aiConfigRepository:
+        config ?? FakeAiConfigRepository(active: testActiveAiConfig()),
+    gateway: gateway,
+  ),
 );
 
 void main() {

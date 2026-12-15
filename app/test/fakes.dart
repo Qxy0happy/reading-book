@@ -5,11 +5,21 @@ import 'package:readingbook/ai/ai_protocol.dart';
 import 'package:readingbook/data/ai/secret_store.dart';
 import 'package:readingbook/domain/models.dart';
 import 'package:readingbook/domain/repositories.dart';
+import 'package:readingbook/vocabulary/vocabulary_entry_state.dart';
+
+import 'method_fixtures.dart';
 
 class FakeContentRepository implements ContentRepository {
-  FakeContentRepository(this.content);
+  FakeContentRepository(
+    this.content, {
+    List<MethodModule>? methodModules,
+    Map<String, MethodModuleDetail>? methodDetails,
+  }) : methodModules = methodModules ?? methodModulesFixture(),
+       methodDetails = methodDetails ?? methodDetailsFixture();
 
   final PassageContent content;
+  final List<MethodModule> methodModules;
+  final Map<String, MethodModuleDetail> methodDetails;
 
   @override
   Future<List<Paper>> listPapers() async => [
@@ -36,6 +46,22 @@ class FakeContentRepository implements ContentRepository {
 
   @override
   Future<String> readContentVersion() async => 'test';
+
+  @override
+  Future<List<MethodModule>> listMethodModules() async => methodModules;
+
+  @override
+  Future<MethodModuleDetail> loadMethodModule(String moduleKey) async {
+    final detail = methodDetails[moduleKey];
+    if (detail == null) {
+      throw StateError('method module not found: $moduleKey');
+    }
+    return detail;
+  }
+
+  @override
+  Future<DecisionWizard> loadDecisionWizard(String moduleKey) async =>
+      (await loadMethodModule(moduleKey)).wizard;
 }
 
 class FakeProgressRepository implements ProgressRepository {
@@ -236,54 +262,175 @@ class FakeAiConfigRepository implements AiConfigRepository {
   }
 }
 
-class FakeExplanationCacheRepository implements ExplanationCacheRepository {
-  final List<Explanation> entries = [];
-  final StreamController<List<Explanation>> _controller =
-      StreamController<List<Explanation>>.broadcast();
-  int saveCount = 0;
+class FakeExplanationStore implements ExplanationStore {
+  final List<Explanation> caches = [];
+  final List<VocabularyEntry> entries = [];
+  final StreamController<void> _changes = StreamController<void>.broadcast();
+
+  int cacheSaveCount = 0;
+  int vocabularySaveCount = 0;
+  int removeCount = 0;
+  int statusCount = 0;
+  Future<void>? vocabularySaveGate;
 
   @override
-  Future<Explanation?> find(ExplanationKey key) async {
-    for (final entry in entries) {
-      if (ExplanationKey.fromExplanation(entry) == key) return entry;
+  Future<ExplanationLookup> load(
+    ExplanationKey key, {
+    required String contentVersion,
+    VocabularyEntry? entry,
+  }) async {
+    final cached = _findCache(key);
+    final savedEntry = _findEntry(key);
+    final state = entry == null
+        ? null
+        : classifyVocabularyEntryState(
+            entry: entry,
+            cached: cached,
+            contentVersion: contentVersion,
+          );
+    return ExplanationLookup(
+      cached: cached,
+      vocabularyEntry: savedEntry,
+      state: state,
+    );
+  }
+
+  @override
+  Future<Explanation> saveGenerated(
+    Explanation explanation, {
+    VocabularyEntry? entry,
+  }) async {
+    cacheSaveCount++;
+    final key = ExplanationKey.fromExplanation(explanation);
+    final index = caches.indexWhere(
+      (item) => ExplanationKey.fromExplanation(item) == key,
+    );
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final saved = index >= 0
+        ? explanation.copyWith(
+            id: caches[index].id,
+            createdAt: caches[index].createdAt,
+            updatedAt: now,
+          )
+        : explanation.copyWith(updatedAt: now);
+    if (index >= 0) {
+      caches[index] = saved;
+    } else {
+      caches.add(saved);
     }
-    return null;
+    if (entry != null) {
+      await _saveEntry(entry);
+    }
+    _emit();
+    return saved;
   }
 
   @override
-  Stream<List<Explanation>> watchAll() async* {
-    yield List.unmodifiable(entries);
-    yield* _controller.stream;
+  Future<void> addVocabulary(VocabularyEntry entry) async {
+    await _saveEntry(entry);
+    _emit();
   }
 
   @override
-  Future<List<Explanation>> listAll() async => List.unmodifiable(entries);
+  Future<void> removeVocabulary(ExplanationKey key) async {
+    removeCount++;
+    entries.removeWhere(
+      (entry) => ExplanationKey.fromVocabularyEntry(entry) == key,
+    );
+    _emit();
+  }
 
   @override
-  Future<void> save(Explanation explanation) async {
-    saveCount++;
+  Future<void> setVocabularyStatus({
+    required VocabularyEntry entry,
+    required VocabularyStatus status,
+  }) async {
+    statusCount++;
     final index = entries.indexWhere(
-      (entry) =>
-          entry.passageKey == explanation.passageKey &&
-          entry.sentenceKey == explanation.sentenceKey &&
-          entry.normalizedText == explanation.normalizedText,
+      (item) =>
+          ExplanationKey.fromVocabularyEntry(item) ==
+          ExplanationKey.fromVocabularyEntry(entry),
+    );
+    if (index < 0) return;
+    entries[index] = entries[index].copyWith(
+      status: status,
+      updatedAt: DateTime.now().millisecondsSinceEpoch,
+    );
+    _emit();
+  }
+
+  @override
+  Stream<List<VocabularyEntry>> watchVocabulary() async* {
+    yield List.unmodifiable(entries);
+    yield* _changes.stream.map((_) => List.unmodifiable(entries));
+  }
+
+  @override
+  Stream<List<VocabularyItem>> watchVocabularyItems({
+    required String contentVersion,
+  }) async* {
+    yield _items(contentVersion);
+    yield* _changes.stream.map((_) => _items(contentVersion));
+  }
+
+  Future<void> _saveEntry(VocabularyEntry entry) async {
+    vocabularySaveCount++;
+    final gate = vocabularySaveGate;
+    if (gate != null) await gate;
+    final key = ExplanationKey.fromVocabularyEntry(entry);
+    final index = entries.indexWhere(
+      (item) => ExplanationKey.fromVocabularyEntry(item) == key,
     );
     final now = DateTime.now().millisecondsSinceEpoch;
     if (index >= 0) {
       final existing = entries[index];
-      entries[index] = explanation.copyWith(
+      entries[index] = entry.copyWith(
         id: existing.id,
         createdAt: existing.createdAt,
         updatedAt: now,
       );
     } else {
-      entries.add(explanation.copyWith(updatedAt: now));
+      entries.add(entry.copyWith(updatedAt: now));
     }
-    _controller.add(List.unmodifiable(entries));
+  }
+
+  List<VocabularyItem> _items(String contentVersion) => [
+    for (final entry in entries) _itemFor(entry, contentVersion),
+  ];
+
+  VocabularyItem _itemFor(VocabularyEntry entry, String contentVersion) {
+    final cached = _findCache(ExplanationKey.fromVocabularyEntry(entry));
+    return VocabularyItem(
+      entry: entry,
+      cached: cached,
+      state: classifyVocabularyEntryState(
+        entry: entry,
+        cached: cached,
+        contentVersion: contentVersion,
+      ),
+    );
+  }
+
+  Explanation? _findCache(ExplanationKey key) {
+    for (final cache in caches) {
+      if (ExplanationKey.fromExplanation(cache) == key) return cache;
+    }
+    return null;
+  }
+
+  VocabularyEntry? _findEntry(ExplanationKey key) {
+    for (final entry in entries) {
+      if (ExplanationKey.fromVocabularyEntry(entry) == key) return entry;
+    }
+    return null;
+  }
+
+  void _emit() {
+    if (!_changes.isClosed) _changes.add(null);
   }
 
   Future<void> dispose() async {
-    await _controller.close();
+    await _changes.close();
   }
 }
 
@@ -356,6 +503,7 @@ class FakeAiGateway extends AiGateway {
   }
 
   final List<List<Map<String, String>>> chatRequests = [];
+  final List<int?> chatMaxTokens = [];
 
   @override
   Stream<AiStreamEvent> streamChat({
@@ -367,6 +515,7 @@ class FakeAiGateway extends AiGateway {
     int? maxTokens,
   }) {
     chatRequests.add(messages);
+    chatMaxTokens.add(maxTokens);
     final failure = error;
     if (failure != null) {
       return Stream<AiStreamEvent>.error(failure);
@@ -426,91 +575,6 @@ class FakeQuestionChatRepository implements QuestionChatRepository {
           .where((message) => message.passageKey == passageKey)
           .map((message) => message.questionNumber)
           .toSet();
-
-  Future<void> dispose() async {
-    await _controller.close();
-  }
-}
-
-class FakeVocabularyRepository implements VocabularyRepository {
-  final List<VocabularyEntry> entries = [];
-  final StreamController<List<VocabularyEntry>> _controller =
-      StreamController<List<VocabularyEntry>>.broadcast();
-
-  int saveCount = 0;
-  int removeCount = 0;
-  int statusCount = 0;
-  Future<void>? saveGate;
-
-  @override
-  Future<VocabularyEntry?> find(ExplanationKey key) async {
-    for (final entry in entries) {
-      if (ExplanationKey.fromVocabularyEntry(entry) == key) return entry;
-    }
-    return null;
-  }
-
-  @override
-  Stream<List<VocabularyEntry>> watchAll() async* {
-    yield List.unmodifiable(entries);
-    yield* _controller.stream;
-  }
-
-  @override
-  Future<List<VocabularyEntry>> listAll() async => List.unmodifiable(entries);
-
-  @override
-  Future<void> save(VocabularyEntry entry) async {
-    saveCount++;
-    final gate = saveGate;
-    if (gate != null) await gate;
-    final index = entries.indexWhere(
-      (item) =>
-          item.passageKey == entry.passageKey &&
-          item.sentenceKey == entry.sentenceKey &&
-          item.normalizedText == entry.normalizedText,
-    );
-    final now = DateTime.now().millisecondsSinceEpoch;
-    if (index >= 0) {
-      final existing = entries[index];
-      entries[index] = entry.copyWith(
-        id: existing.id,
-        createdAt: existing.createdAt,
-        updatedAt: now,
-      );
-    } else {
-      entries.add(entry.copyWith(updatedAt: now));
-    }
-    _emit();
-  }
-
-  @override
-  Future<void> remove(ExplanationKey key) async {
-    removeCount++;
-    entries.removeWhere(
-      (entry) => ExplanationKey.fromVocabularyEntry(entry) == key,
-    );
-    _emit();
-  }
-
-  @override
-  Future<void> setStatus({
-    required ExplanationKey key,
-    required VocabularyStatus status,
-  }) async {
-    statusCount++;
-    final index = entries.indexWhere(
-      (entry) => ExplanationKey.fromVocabularyEntry(entry) == key,
-    );
-    if (index < 0) return;
-    entries[index] = entries[index].copyWith(
-      status: status,
-      updatedAt: DateTime.now().millisecondsSinceEpoch,
-    );
-    _emit();
-  }
-
-  void _emit() => _controller.add(List.unmodifiable(entries));
 
   Future<void> dispose() async {
     await _controller.close();

@@ -11,6 +11,12 @@ from typing import Any
 
 import yaml
 
+from .methods import (
+    BANNED_MARKDOWN_MARKERS,
+    MethodModuleDraft,
+    load_methods,
+    method_source_files,
+)
 from .model import PaperDraft, PassageDraft
 from .sources.huangpishu import parse_jingbian_text
 from .sources.jingjiang import parse_jingjiang_part_a
@@ -23,7 +29,8 @@ from .sources.questions import (
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SCHEMA_PATH = Path(__file__).resolve().parents[2] / "config" / "content-schema.sql"
-SUPPORTED_SCHEMA_VERSION = "2"
+SUPPORTED_SCHEMA_VERSION = "3"
+REQUIRED_METHOD_MODULE_KEYS = ("planning", "vocab", "reading", "cloze", "writing")
 
 
 @dataclass(frozen=True)
@@ -36,6 +43,10 @@ class BuildResult:
     sentence_count: int
     question_count: int
     question_option_count: int
+    method_module_count: int
+    method_document_count: int
+    decision_wizard_count: int
+    wizard_option_count: int
     issues: list[str]
 
 
@@ -364,14 +375,89 @@ def _insert_questions(
     return question_count, option_count
 
 
+def _insert_methods(
+    conn: sqlite3.Connection, methods: list[MethodModuleDraft]
+) -> tuple[int, int, int, int]:
+    module_count = document_count = wizard_count = option_count = 0
+    for module in methods:
+        cursor = conn.execute(
+            """
+            INSERT INTO method_module (
+              key, title, subtitle, tagline, author, source_note, source_list,
+              scope_note, display_order
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                module.key,
+                module.title,
+                module.subtitle,
+                module.tagline,
+                module.author,
+                module.source_note,
+                module.source_list,
+                module.scope_note,
+                module.display_order,
+            ),
+        )
+        module_id = int(cursor.lastrowid)
+        module_count += 1
+        for document in module.documents:
+            conn.execute(
+                """
+                INSERT INTO method_document (
+                  module_id, kind, key, title, summary, ordinal, markdown
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    module_id,
+                    document.kind,
+                    document.key,
+                    document.title,
+                    document.summary,
+                    document.ordinal,
+                    document.markdown,
+                ),
+            )
+            document_count += 1
+        wizard = module.wizard
+        if wizard is None:
+            raise ValueError(f"{module.key}: missing decision wizard")
+        cursor = conn.execute(
+            "INSERT INTO decision_wizard (module_id, prompt) VALUES (?, ?)",
+            (module_id, wizard.prompt),
+        )
+        wizard_id = int(cursor.lastrowid)
+        wizard_count += 1
+        for option in wizard.options:
+            conn.execute(
+                """
+                INSERT INTO wizard_option (
+                  wizard_id, ordinal, label, result_title, result_body
+                ) VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    wizard_id,
+                    option.ordinal,
+                    option.label,
+                    option.result_title,
+                    option.result_body,
+                ),
+            )
+            option_count += 1
+    return module_count, document_count, wizard_count, option_count
+
+
 def build_content_db(
     manifest_path: str | Path,
     out_path: str | Path,
     *,
     app_assets_path: str | Path | None = None,
+    methods_config_path: str | Path | None = None,
+    skills_root: str | Path | None = None,
 ) -> BuildResult:
     manifest_file = _resolve(manifest_path)
     manifest, papers = load_manifest(manifest_file)
+    methods = load_methods(methods_config_path, skills_root)
     out = _resolve(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
     temp_path = out.with_name(out.name + ".tmp")
@@ -384,6 +470,8 @@ def build_content_db(
         conn.executescript(schema)
         conn.execute("PRAGMA foreign_keys = ON")
         source_path_set: set[Path] = set()
+        for method_source in method_source_files(methods_config_path, skills_root):
+            source_path_set.add(_resolve(method_source))
         for paper in manifest["papers"]:
             for part in paper.get("parts", {}).values():
                 if part.get("source_path"):
@@ -438,7 +526,14 @@ def build_content_db(
                 question_option_count += options
                 passage_count += 1
 
-        conn.execute("PRAGMA user_version = 2")
+        (
+            method_module_count,
+            method_document_count,
+            decision_wizard_count,
+            wizard_option_count,
+        ) = _insert_methods(conn, methods)
+
+        conn.execute("PRAGMA user_version = 3")
         conn.commit()
         integrity = conn.execute("PRAGMA integrity_check").fetchone()
         if not integrity or integrity[0] != "ok":
@@ -468,6 +563,10 @@ def build_content_db(
         sentence_count=sentence_count,
         question_count=question_count,
         question_option_count=question_option_count,
+        method_module_count=method_module_count,
+        method_document_count=method_document_count,
+        decision_wizard_count=decision_wizard_count,
+        wizard_option_count=wizard_option_count,
         issues=issues,
     )
 
@@ -534,6 +633,104 @@ def _expected_numbers(year: int, text_no: int) -> list[int]:
     return list(range(low, high + 1))
 
 
+def _validate_methods(conn: sqlite3.Connection, tables: set[str]) -> list[str]:
+    required_tables = {
+        "method_module",
+        "method_document",
+        "decision_wizard",
+        "wizard_option",
+    }
+    if not required_tables <= tables:
+        return ["method tables are missing (schema v2 database?)"]
+    issues: list[str] = []
+    modules = conn.execute(
+        "SELECT * FROM method_module ORDER BY display_order"
+    ).fetchall()
+    if not modules:
+        issues.append("no method modules")
+        return issues
+    module_keys = {module["key"] for module in modules}
+    for key in REQUIRED_METHOD_MODULE_KEYS:
+        if key not in module_keys:
+            issues.append(f"missing method module: {key}")
+    for expected_order, module in enumerate(modules, start=1):
+        prefix = f"method {module['key']}"
+        if module["display_order"] != expected_order:
+            issues.append(
+                f"{prefix}: display_order {module['display_order']} != {expected_order}"
+            )
+        for field in (
+            "title",
+            "subtitle",
+            "tagline",
+            "author",
+            "source_note",
+            "scope_note",
+        ):
+            if not str(module[field] or "").strip():
+                issues.append(f"{prefix}: empty {field}")
+        documents = conn.execute(
+            "SELECT * FROM method_document WHERE module_id = ? ORDER BY kind, ordinal",
+            (module["id"],),
+        ).fetchall()
+        by_kind: dict[str, list[sqlite3.Row]] = {}
+        for document in documents:
+            kind = document["kind"]
+            by_kind.setdefault(kind, []).append(document)
+            doc_label = f"{prefix} {kind}/{document['key']}"
+            if not document["title"].strip() or not document["markdown"].strip():
+                issues.append(f"{doc_label}: empty title or markdown")
+            for marker in BANNED_MARKDOWN_MARKERS:
+                if marker in document["markdown"]:
+                    issues.append(f"{doc_label}: contains banned marker {marker!r}")
+        for kind in ("core", "cheatsheet", "glossary", "patterns"):
+            if len(by_kind.get(kind, [])) != 1:
+                issues.append(f"{prefix}: expected 1 {kind} document")
+        chapters = by_kind.get("chapter", [])
+        if not chapters:
+            issues.append(f"{prefix}: no chapter documents")
+        for expected_ordinal, chapter in enumerate(chapters, start=1):
+            if chapter["ordinal"] != expected_ordinal:
+                issues.append(
+                    f"{prefix} {chapter['key']}: ordinal "
+                    f"{chapter['ordinal']} != {expected_ordinal}"
+                )
+        wizards = conn.execute(
+            "SELECT * FROM decision_wizard WHERE module_id = ?",
+            (module["id"],),
+        ).fetchall()
+        if len(wizards) != 1:
+            issues.append(f"{prefix}: expected 1 decision wizard, got {len(wizards)}")
+            continue
+        wizard = wizards[0]
+        if not wizard["prompt"].strip():
+            issues.append(f"{prefix}: empty wizard prompt")
+        options = conn.execute(
+            "SELECT * FROM wizard_option WHERE wizard_id = ? ORDER BY ordinal",
+            (wizard["id"],),
+        ).fetchall()
+        if len(options) < 2:
+            issues.append(f"{prefix}: wizard needs at least 2 options")
+        for expected_ordinal, option in enumerate(options, start=1):
+            if option["ordinal"] != expected_ordinal:
+                issues.append(
+                    f"{prefix} wizard option {option['ordinal']}: ordinal "
+                    f"{option['ordinal']} != {expected_ordinal}"
+                )
+            for field in ("label", "result_title", "result_body"):
+                if not str(option[field] or "").strip():
+                    issues.append(
+                        f"{prefix} wizard option {option['ordinal']}: empty {field}"
+                    )
+            for marker in BANNED_MARKDOWN_MARKERS:
+                if marker in option["result_body"]:
+                    issues.append(
+                        f"{prefix} wizard option {option['ordinal']}: "
+                        f"contains banned marker {marker!r}"
+                    )
+    return issues
+
+
 def validate_content_db(db_path: str | Path) -> list[str]:
     """Validate the content contract invariants that the skeleton can produce."""
     path = _resolve(db_path)
@@ -545,8 +742,8 @@ def validate_content_db(db_path: str | Path) -> list[str]:
         if integrity != "ok":
             issues.append(f"integrity_check: {integrity}")
         user_version = conn.execute("PRAGMA user_version").fetchone()[0]
-        if user_version != 2:
-            issues.append(f"user_version: expected 2, got {user_version}")
+        if user_version != 3:
+            issues.append(f"user_version: expected 3, got {user_version}")
         meta = {
             row["key"]: row["value"]
             for row in conn.execute("SELECT key, value FROM meta")
@@ -567,6 +764,7 @@ def validate_content_db(db_path: str | Path) -> list[str]:
         }
         if "question" not in tables or "question_option" not in tables:
             issues.append("question tables are missing (schema v1 database?)")
+        issues.extend(_validate_methods(conn, tables))
         passages = conn.execute(
             "SELECT p.*, pa.year AS year FROM passage p "
             "JOIN paper pa ON pa.id = p.paper_id ORDER BY p.display_order"

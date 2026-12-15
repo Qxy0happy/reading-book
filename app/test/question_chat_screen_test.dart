@@ -27,8 +27,7 @@ Future<AppDependencies> _dependencies({
     contentVersion: 'test',
     aiConfigRepository:
         config ?? FakeAiConfigRepository(active: testActiveAiConfig()),
-    explanationCacheRepository: FakeExplanationCacheRepository(),
-    vocabularyRepository: FakeVocabularyRepository(),
+    explanationStore: FakeExplanationStore(),
     questionChatRepository: chat ?? FakeQuestionChatRepository(),
     aiGateway: gateway ?? FakeAiGateway(),
     dispose: () async {},

@@ -103,6 +103,49 @@ class QuestionOption extends Table {
   TextColumn get textEn => text()();
 }
 
+@DataClassName('ContentMethodModuleRow')
+class MethodModule extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get key => text().unique()();
+  TextColumn get title => text()();
+  TextColumn get subtitle => text()();
+  TextColumn get tagline => text()();
+  TextColumn get author => text()();
+  TextColumn get sourceNote => text()();
+  TextColumn get sourceList => text()();
+  TextColumn get scopeNote => text()();
+  IntColumn get displayOrder => integer()();
+}
+
+@DataClassName('ContentMethodDocumentRow')
+class MethodDocument extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get moduleId => integer().references(MethodModule, #id)();
+  TextColumn get kind => text()();
+  TextColumn get key => text()();
+  TextColumn get title => text()();
+  TextColumn get summary => text()();
+  IntColumn get ordinal => integer()();
+  TextColumn get markdown => text()();
+}
+
+@DataClassName('ContentDecisionWizardRow')
+class DecisionWizard extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get moduleId => integer().references(MethodModule, #id)();
+  TextColumn get prompt => text()();
+}
+
+@DataClassName('ContentWizardOptionRow')
+class WizardOption extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get wizardId => integer().references(DecisionWizard, #id)();
+  IntColumn get ordinal => integer()();
+  TextColumn get label => text()();
+  TextColumn get resultTitle => text()();
+  TextColumn get resultBody => text()();
+}
+
 @DriftDatabase(
   tables: [
     Meta,
@@ -114,11 +157,15 @@ class QuestionOption extends Table {
     PartBOption,
     Question,
     QuestionOption,
+    MethodModule,
+    MethodDocument,
+    DecisionWizard,
+    WizardOption,
   ],
 )
 class ContentDatabase extends _$ContentDatabase {
   ContentDatabase(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 }

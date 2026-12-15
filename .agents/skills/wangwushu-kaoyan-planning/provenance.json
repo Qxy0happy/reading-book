@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "generator": {
+    "name": "book-to-skill",
+    "version": "2.1.0"
+  },
+  "generated_on": "2026-12-17",
+  "extraction_mode": "text",
+  "total_sources": 1,
+  "sources": [
+    {
+      "filename": "0基础考研极限规划思路.txt",
+      "sha256": "8448d45c93626e0b058e787b1bf765982b3d6871b10ad266824673e006375aed",
+      "format": "txt",
+      "extraction_method": "plain-text"
+    }
+  ]
+}

@@ -2,9 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../ai/ai_gateway.dart';
-import '../ai/ai_protocol.dart';
-import '../data/ai/secret_store.dart';
+import '../ai/ai_request.dart';
 import '../domain/models.dart';
 import '../domain/repositories.dart';
 import '../shared/ids.dart';
@@ -16,15 +14,13 @@ class QuestionChatController extends ChangeNotifier {
     required this.content,
     required this.question,
     required this.chatRepository,
-    required this.aiConfigRepository,
-    required this.gateway,
+    required this.aiRequest,
   });
 
   final PassageContent content;
   final Question question;
   final QuestionChatRepository chatRepository;
-  final AiConfigRepository aiConfigRepository;
-  final AiGateway gateway;
+  final AiRequestRunner aiRequest;
 
   List<QuestionChatMessage> messages = const [];
   bool isLoading = true;
@@ -36,7 +32,7 @@ class QuestionChatController extends ChangeNotifier {
   String? configError;
 
   StreamSubscription<List<QuestionChatMessage>>? _messagesSubscription;
-  StreamSubscription<AiStreamEvent>? _streamSubscription;
+  AiRequestHandle? _request;
   bool _completed = false;
   bool _disposed = false;
 
@@ -61,19 +57,18 @@ class QuestionChatController extends ChangeNotifier {
   }
 
   Future<void> refreshConfig() async {
-    try {
-      final active = await aiConfigRepository.loadActive();
-      if (_disposed) return;
-      hasUsableConfig = active != null;
-      configError = null;
-    } on SecretStoreException catch (error) {
-      if (_disposed) return;
-      hasUsableConfig = false;
-      configError = error.message;
-    } catch (error) {
-      if (_disposed) return;
-      hasUsableConfig = false;
-      configError = '$error';
+    final resolution = await aiRequest.resolveConfig();
+    if (_disposed) return;
+    switch (resolution) {
+      case AiConfigReady():
+        hasUsableConfig = true;
+        configError = null;
+      case AiConfigMissing():
+        hasUsableConfig = false;
+        configError = null;
+      case AiConfigSecureStorageUnavailable() || AiConfigLoadFailed():
+        hasUsableConfig = false;
+        configError = resolution.configError;
     }
     configChecked = true;
     _notify();
@@ -84,22 +79,22 @@ class QuestionChatController extends ChangeNotifier {
     if (_disposed || isStreaming || text.isEmpty) return;
     final history = List<QuestionChatMessage>.from(messages);
 
-    final ActiveAiConfig? active;
-    try {
-      active = await aiConfigRepository.loadActive();
-    } on SecretStoreException catch (error) {
-      _setError('无法访问系统安全存储：${error.message}');
-      return;
-    } catch (error) {
-      _setError('无法读取 API 方案：$error');
-      return;
-    }
+    final resolution = await aiRequest.resolveConfig();
     if (_disposed) return;
-    hasUsableConfig = active != null;
-    if (active == null) {
-      _setError('没有可用的 API 方案或 Key');
-      return;
+    final ActiveAiConfig? active;
+    switch (resolution) {
+      case AiConfigReady(active: final resolved):
+        active = resolved;
+        hasUsableConfig = true;
+      case AiConfigMissing():
+        active = null;
+        hasUsableConfig = false;
+        _setError('没有可用的 API 方案或 Key');
+      case AiConfigSecureStorageUnavailable() || AiConfigLoadFailed():
+        active = null;
+        _setError(resolution.failureMessage!);
     }
+    if (_disposed || active == null) return;
 
     final now = DateTime.now().millisecondsSinceEpoch;
     final userMessage = QuestionChatMessage(
@@ -132,31 +127,22 @@ class QuestionChatController extends ChangeNotifier {
       userMessage: text,
     );
 
-    try {
-      _streamSubscription = gateway
-          .streamChat(
-            baseUrl: active.config.baseUrl,
-            apiKey: active.apiKey,
-            model: active.config.model,
-            thinkingEffort: active.config.thinkingEffort,
-            messages: requestMessages,
-          )
-          .listen(
-            _onStreamEvent,
-            onError: _onStreamError,
-            onDone: _onStreamDone,
-            cancelOnError: true,
-          );
-    } catch (error) {
-      _setError(_messageFor(error));
-    }
+    _request = aiRequest.start(
+      active: active,
+      request: AiChatRequest(messages: requestMessages),
+      listener: AiRequestListener(
+        onEvent: _onStreamEvent,
+        onError: _onStreamError,
+        onDone: _onStreamDone,
+      ),
+    );
   }
 
   void stop() {
     if (_disposed || !isStreaming) return;
     isStreaming = false;
     streamingText = '';
-    _subscriptionCancel();
+    _cancelRequest();
     _notify();
   }
 
@@ -226,9 +212,9 @@ class QuestionChatController extends ChangeNotifier {
     _notify();
   }
 
-  void _onStreamError(Object error, StackTrace stackTrace) {
+  void _onStreamError(String message) {
     if (_disposed) return;
-    _setError(_messageFor(error));
+    _setError(message);
   }
 
   void _onStreamDone() {
@@ -236,26 +222,19 @@ class QuestionChatController extends ChangeNotifier {
     _setError('响应格式异常');
   }
 
-  String _messageFor(Object error) {
-    if (error is AiException) return error.userMessage;
-    return '请求失败：$error';
-  }
-
   void _setError(String message) {
     if (_disposed) return;
     isStreaming = false;
     streamingText = '';
     errorMessage = message;
-    _subscriptionCancel();
+    _cancelRequest();
     _notify();
   }
 
-  void _subscriptionCancel() {
-    final subscription = _streamSubscription;
-    _streamSubscription = null;
-    if (subscription != null) {
-      unawaited(subscription.cancel());
-    }
+  void _cancelRequest() {
+    final request = _request;
+    _request = null;
+    if (request != null) unawaited(request.cancel());
   }
 
   void _notify() {
@@ -265,7 +244,7 @@ class QuestionChatController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    _subscriptionCancel();
+    _cancelRequest();
     unawaited(_messagesSubscription?.cancel());
     _messagesSubscription = null;
     super.dispose();

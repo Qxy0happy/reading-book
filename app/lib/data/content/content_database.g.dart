@@ -4106,6 +4106,1771 @@ class QuestionOptionCompanion
   }
 }
 
+class $MethodModuleTable extends MethodModule
+    with TableInfo<$MethodModuleTable, ContentMethodModuleRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MethodModuleTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _subtitleMeta = const VerificationMeta(
+    'subtitle',
+  );
+  @override
+  late final GeneratedColumn<String> subtitle = GeneratedColumn<String>(
+    'subtitle',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _taglineMeta = const VerificationMeta(
+    'tagline',
+  );
+  @override
+  late final GeneratedColumn<String> tagline = GeneratedColumn<String>(
+    'tagline',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _authorMeta = const VerificationMeta('author');
+  @override
+  late final GeneratedColumn<String> author = GeneratedColumn<String>(
+    'author',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceNoteMeta = const VerificationMeta(
+    'sourceNote',
+  );
+  @override
+  late final GeneratedColumn<String> sourceNote = GeneratedColumn<String>(
+    'source_note',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceListMeta = const VerificationMeta(
+    'sourceList',
+  );
+  @override
+  late final GeneratedColumn<String> sourceList = GeneratedColumn<String>(
+    'source_list',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _scopeNoteMeta = const VerificationMeta(
+    'scopeNote',
+  );
+  @override
+  late final GeneratedColumn<String> scopeNote = GeneratedColumn<String>(
+    'scope_note',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _displayOrderMeta = const VerificationMeta(
+    'displayOrder',
+  );
+  @override
+  late final GeneratedColumn<int> displayOrder = GeneratedColumn<int>(
+    'display_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    key,
+    title,
+    subtitle,
+    tagline,
+    author,
+    sourceNote,
+    sourceList,
+    scopeNote,
+    displayOrder,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'method_module';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ContentMethodModuleRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('subtitle')) {
+      context.handle(
+        _subtitleMeta,
+        subtitle.isAcceptableOrUnknown(data['subtitle']!, _subtitleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_subtitleMeta);
+    }
+    if (data.containsKey('tagline')) {
+      context.handle(
+        _taglineMeta,
+        tagline.isAcceptableOrUnknown(data['tagline']!, _taglineMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_taglineMeta);
+    }
+    if (data.containsKey('author')) {
+      context.handle(
+        _authorMeta,
+        author.isAcceptableOrUnknown(data['author']!, _authorMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_authorMeta);
+    }
+    if (data.containsKey('source_note')) {
+      context.handle(
+        _sourceNoteMeta,
+        sourceNote.isAcceptableOrUnknown(data['source_note']!, _sourceNoteMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceNoteMeta);
+    }
+    if (data.containsKey('source_list')) {
+      context.handle(
+        _sourceListMeta,
+        sourceList.isAcceptableOrUnknown(data['source_list']!, _sourceListMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceListMeta);
+    }
+    if (data.containsKey('scope_note')) {
+      context.handle(
+        _scopeNoteMeta,
+        scopeNote.isAcceptableOrUnknown(data['scope_note']!, _scopeNoteMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_scopeNoteMeta);
+    }
+    if (data.containsKey('display_order')) {
+      context.handle(
+        _displayOrderMeta,
+        displayOrder.isAcceptableOrUnknown(
+          data['display_order']!,
+          _displayOrderMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_displayOrderMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ContentMethodModuleRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ContentMethodModuleRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      subtitle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}subtitle'],
+      )!,
+      tagline: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tagline'],
+      )!,
+      author: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}author'],
+      )!,
+      sourceNote: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_note'],
+      )!,
+      sourceList: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_list'],
+      )!,
+      scopeNote: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scope_note'],
+      )!,
+      displayOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}display_order'],
+      )!,
+    );
+  }
+
+  @override
+  $MethodModuleTable createAlias(String alias) {
+    return $MethodModuleTable(attachedDatabase, alias);
+  }
+}
+
+class ContentMethodModuleRow extends DataClass
+    implements Insertable<ContentMethodModuleRow> {
+  final int id;
+  final String key;
+  final String title;
+  final String subtitle;
+  final String tagline;
+  final String author;
+  final String sourceNote;
+  final String sourceList;
+  final String scopeNote;
+  final int displayOrder;
+  const ContentMethodModuleRow({
+    required this.id,
+    required this.key,
+    required this.title,
+    required this.subtitle,
+    required this.tagline,
+    required this.author,
+    required this.sourceNote,
+    required this.sourceList,
+    required this.scopeNote,
+    required this.displayOrder,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['key'] = Variable<String>(key);
+    map['title'] = Variable<String>(title);
+    map['subtitle'] = Variable<String>(subtitle);
+    map['tagline'] = Variable<String>(tagline);
+    map['author'] = Variable<String>(author);
+    map['source_note'] = Variable<String>(sourceNote);
+    map['source_list'] = Variable<String>(sourceList);
+    map['scope_note'] = Variable<String>(scopeNote);
+    map['display_order'] = Variable<int>(displayOrder);
+    return map;
+  }
+
+  MethodModuleCompanion toCompanion(bool nullToAbsent) {
+    return MethodModuleCompanion(
+      id: Value(id),
+      key: Value(key),
+      title: Value(title),
+      subtitle: Value(subtitle),
+      tagline: Value(tagline),
+      author: Value(author),
+      sourceNote: Value(sourceNote),
+      sourceList: Value(sourceList),
+      scopeNote: Value(scopeNote),
+      displayOrder: Value(displayOrder),
+    );
+  }
+
+  factory ContentMethodModuleRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ContentMethodModuleRow(
+      id: serializer.fromJson<int>(json['id']),
+      key: serializer.fromJson<String>(json['key']),
+      title: serializer.fromJson<String>(json['title']),
+      subtitle: serializer.fromJson<String>(json['subtitle']),
+      tagline: serializer.fromJson<String>(json['tagline']),
+      author: serializer.fromJson<String>(json['author']),
+      sourceNote: serializer.fromJson<String>(json['sourceNote']),
+      sourceList: serializer.fromJson<String>(json['sourceList']),
+      scopeNote: serializer.fromJson<String>(json['scopeNote']),
+      displayOrder: serializer.fromJson<int>(json['displayOrder']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'key': serializer.toJson<String>(key),
+      'title': serializer.toJson<String>(title),
+      'subtitle': serializer.toJson<String>(subtitle),
+      'tagline': serializer.toJson<String>(tagline),
+      'author': serializer.toJson<String>(author),
+      'sourceNote': serializer.toJson<String>(sourceNote),
+      'sourceList': serializer.toJson<String>(sourceList),
+      'scopeNote': serializer.toJson<String>(scopeNote),
+      'displayOrder': serializer.toJson<int>(displayOrder),
+    };
+  }
+
+  ContentMethodModuleRow copyWith({
+    int? id,
+    String? key,
+    String? title,
+    String? subtitle,
+    String? tagline,
+    String? author,
+    String? sourceNote,
+    String? sourceList,
+    String? scopeNote,
+    int? displayOrder,
+  }) => ContentMethodModuleRow(
+    id: id ?? this.id,
+    key: key ?? this.key,
+    title: title ?? this.title,
+    subtitle: subtitle ?? this.subtitle,
+    tagline: tagline ?? this.tagline,
+    author: author ?? this.author,
+    sourceNote: sourceNote ?? this.sourceNote,
+    sourceList: sourceList ?? this.sourceList,
+    scopeNote: scopeNote ?? this.scopeNote,
+    displayOrder: displayOrder ?? this.displayOrder,
+  );
+  ContentMethodModuleRow copyWithCompanion(MethodModuleCompanion data) {
+    return ContentMethodModuleRow(
+      id: data.id.present ? data.id.value : this.id,
+      key: data.key.present ? data.key.value : this.key,
+      title: data.title.present ? data.title.value : this.title,
+      subtitle: data.subtitle.present ? data.subtitle.value : this.subtitle,
+      tagline: data.tagline.present ? data.tagline.value : this.tagline,
+      author: data.author.present ? data.author.value : this.author,
+      sourceNote: data.sourceNote.present
+          ? data.sourceNote.value
+          : this.sourceNote,
+      sourceList: data.sourceList.present
+          ? data.sourceList.value
+          : this.sourceList,
+      scopeNote: data.scopeNote.present ? data.scopeNote.value : this.scopeNote,
+      displayOrder: data.displayOrder.present
+          ? data.displayOrder.value
+          : this.displayOrder,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContentMethodModuleRow(')
+          ..write('id: $id, ')
+          ..write('key: $key, ')
+          ..write('title: $title, ')
+          ..write('subtitle: $subtitle, ')
+          ..write('tagline: $tagline, ')
+          ..write('author: $author, ')
+          ..write('sourceNote: $sourceNote, ')
+          ..write('sourceList: $sourceList, ')
+          ..write('scopeNote: $scopeNote, ')
+          ..write('displayOrder: $displayOrder')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    key,
+    title,
+    subtitle,
+    tagline,
+    author,
+    sourceNote,
+    sourceList,
+    scopeNote,
+    displayOrder,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ContentMethodModuleRow &&
+          other.id == this.id &&
+          other.key == this.key &&
+          other.title == this.title &&
+          other.subtitle == this.subtitle &&
+          other.tagline == this.tagline &&
+          other.author == this.author &&
+          other.sourceNote == this.sourceNote &&
+          other.sourceList == this.sourceList &&
+          other.scopeNote == this.scopeNote &&
+          other.displayOrder == this.displayOrder);
+}
+
+class MethodModuleCompanion extends UpdateCompanion<ContentMethodModuleRow> {
+  final Value<int> id;
+  final Value<String> key;
+  final Value<String> title;
+  final Value<String> subtitle;
+  final Value<String> tagline;
+  final Value<String> author;
+  final Value<String> sourceNote;
+  final Value<String> sourceList;
+  final Value<String> scopeNote;
+  final Value<int> displayOrder;
+  const MethodModuleCompanion({
+    this.id = const Value.absent(),
+    this.key = const Value.absent(),
+    this.title = const Value.absent(),
+    this.subtitle = const Value.absent(),
+    this.tagline = const Value.absent(),
+    this.author = const Value.absent(),
+    this.sourceNote = const Value.absent(),
+    this.sourceList = const Value.absent(),
+    this.scopeNote = const Value.absent(),
+    this.displayOrder = const Value.absent(),
+  });
+  MethodModuleCompanion.insert({
+    this.id = const Value.absent(),
+    required String key,
+    required String title,
+    required String subtitle,
+    required String tagline,
+    required String author,
+    required String sourceNote,
+    required String sourceList,
+    required String scopeNote,
+    required int displayOrder,
+  }) : key = Value(key),
+       title = Value(title),
+       subtitle = Value(subtitle),
+       tagline = Value(tagline),
+       author = Value(author),
+       sourceNote = Value(sourceNote),
+       sourceList = Value(sourceList),
+       scopeNote = Value(scopeNote),
+       displayOrder = Value(displayOrder);
+  static Insertable<ContentMethodModuleRow> custom({
+    Expression<int>? id,
+    Expression<String>? key,
+    Expression<String>? title,
+    Expression<String>? subtitle,
+    Expression<String>? tagline,
+    Expression<String>? author,
+    Expression<String>? sourceNote,
+    Expression<String>? sourceList,
+    Expression<String>? scopeNote,
+    Expression<int>? displayOrder,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (key != null) 'key': key,
+      if (title != null) 'title': title,
+      if (subtitle != null) 'subtitle': subtitle,
+      if (tagline != null) 'tagline': tagline,
+      if (author != null) 'author': author,
+      if (sourceNote != null) 'source_note': sourceNote,
+      if (sourceList != null) 'source_list': sourceList,
+      if (scopeNote != null) 'scope_note': scopeNote,
+      if (displayOrder != null) 'display_order': displayOrder,
+    });
+  }
+
+  MethodModuleCompanion copyWith({
+    Value<int>? id,
+    Value<String>? key,
+    Value<String>? title,
+    Value<String>? subtitle,
+    Value<String>? tagline,
+    Value<String>? author,
+    Value<String>? sourceNote,
+    Value<String>? sourceList,
+    Value<String>? scopeNote,
+    Value<int>? displayOrder,
+  }) {
+    return MethodModuleCompanion(
+      id: id ?? this.id,
+      key: key ?? this.key,
+      title: title ?? this.title,
+      subtitle: subtitle ?? this.subtitle,
+      tagline: tagline ?? this.tagline,
+      author: author ?? this.author,
+      sourceNote: sourceNote ?? this.sourceNote,
+      sourceList: sourceList ?? this.sourceList,
+      scopeNote: scopeNote ?? this.scopeNote,
+      displayOrder: displayOrder ?? this.displayOrder,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (subtitle.present) {
+      map['subtitle'] = Variable<String>(subtitle.value);
+    }
+    if (tagline.present) {
+      map['tagline'] = Variable<String>(tagline.value);
+    }
+    if (author.present) {
+      map['author'] = Variable<String>(author.value);
+    }
+    if (sourceNote.present) {
+      map['source_note'] = Variable<String>(sourceNote.value);
+    }
+    if (sourceList.present) {
+      map['source_list'] = Variable<String>(sourceList.value);
+    }
+    if (scopeNote.present) {
+      map['scope_note'] = Variable<String>(scopeNote.value);
+    }
+    if (displayOrder.present) {
+      map['display_order'] = Variable<int>(displayOrder.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MethodModuleCompanion(')
+          ..write('id: $id, ')
+          ..write('key: $key, ')
+          ..write('title: $title, ')
+          ..write('subtitle: $subtitle, ')
+          ..write('tagline: $tagline, ')
+          ..write('author: $author, ')
+          ..write('sourceNote: $sourceNote, ')
+          ..write('sourceList: $sourceList, ')
+          ..write('scopeNote: $scopeNote, ')
+          ..write('displayOrder: $displayOrder')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MethodDocumentTable extends MethodDocument
+    with TableInfo<$MethodDocumentTable, ContentMethodDocumentRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MethodDocumentTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _moduleIdMeta = const VerificationMeta(
+    'moduleId',
+  );
+  @override
+  late final GeneratedColumn<int> moduleId = GeneratedColumn<int>(
+    'module_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES method_module (id)',
+    ),
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _summaryMeta = const VerificationMeta(
+    'summary',
+  );
+  @override
+  late final GeneratedColumn<String> summary = GeneratedColumn<String>(
+    'summary',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ordinalMeta = const VerificationMeta(
+    'ordinal',
+  );
+  @override
+  late final GeneratedColumn<int> ordinal = GeneratedColumn<int>(
+    'ordinal',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _markdownMeta = const VerificationMeta(
+    'markdown',
+  );
+  @override
+  late final GeneratedColumn<String> markdown = GeneratedColumn<String>(
+    'markdown',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    moduleId,
+    kind,
+    key,
+    title,
+    summary,
+    ordinal,
+    markdown,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'method_document';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ContentMethodDocumentRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('module_id')) {
+      context.handle(
+        _moduleIdMeta,
+        moduleId.isAcceptableOrUnknown(data['module_id']!, _moduleIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_moduleIdMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('summary')) {
+      context.handle(
+        _summaryMeta,
+        summary.isAcceptableOrUnknown(data['summary']!, _summaryMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_summaryMeta);
+    }
+    if (data.containsKey('ordinal')) {
+      context.handle(
+        _ordinalMeta,
+        ordinal.isAcceptableOrUnknown(data['ordinal']!, _ordinalMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ordinalMeta);
+    }
+    if (data.containsKey('markdown')) {
+      context.handle(
+        _markdownMeta,
+        markdown.isAcceptableOrUnknown(data['markdown']!, _markdownMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_markdownMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ContentMethodDocumentRow map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ContentMethodDocumentRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      moduleId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}module_id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      summary: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}summary'],
+      )!,
+      ordinal: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ordinal'],
+      )!,
+      markdown: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}markdown'],
+      )!,
+    );
+  }
+
+  @override
+  $MethodDocumentTable createAlias(String alias) {
+    return $MethodDocumentTable(attachedDatabase, alias);
+  }
+}
+
+class ContentMethodDocumentRow extends DataClass
+    implements Insertable<ContentMethodDocumentRow> {
+  final int id;
+  final int moduleId;
+  final String kind;
+  final String key;
+  final String title;
+  final String summary;
+  final int ordinal;
+  final String markdown;
+  const ContentMethodDocumentRow({
+    required this.id,
+    required this.moduleId,
+    required this.kind,
+    required this.key,
+    required this.title,
+    required this.summary,
+    required this.ordinal,
+    required this.markdown,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['module_id'] = Variable<int>(moduleId);
+    map['kind'] = Variable<String>(kind);
+    map['key'] = Variable<String>(key);
+    map['title'] = Variable<String>(title);
+    map['summary'] = Variable<String>(summary);
+    map['ordinal'] = Variable<int>(ordinal);
+    map['markdown'] = Variable<String>(markdown);
+    return map;
+  }
+
+  MethodDocumentCompanion toCompanion(bool nullToAbsent) {
+    return MethodDocumentCompanion(
+      id: Value(id),
+      moduleId: Value(moduleId),
+      kind: Value(kind),
+      key: Value(key),
+      title: Value(title),
+      summary: Value(summary),
+      ordinal: Value(ordinal),
+      markdown: Value(markdown),
+    );
+  }
+
+  factory ContentMethodDocumentRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ContentMethodDocumentRow(
+      id: serializer.fromJson<int>(json['id']),
+      moduleId: serializer.fromJson<int>(json['moduleId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      key: serializer.fromJson<String>(json['key']),
+      title: serializer.fromJson<String>(json['title']),
+      summary: serializer.fromJson<String>(json['summary']),
+      ordinal: serializer.fromJson<int>(json['ordinal']),
+      markdown: serializer.fromJson<String>(json['markdown']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'moduleId': serializer.toJson<int>(moduleId),
+      'kind': serializer.toJson<String>(kind),
+      'key': serializer.toJson<String>(key),
+      'title': serializer.toJson<String>(title),
+      'summary': serializer.toJson<String>(summary),
+      'ordinal': serializer.toJson<int>(ordinal),
+      'markdown': serializer.toJson<String>(markdown),
+    };
+  }
+
+  ContentMethodDocumentRow copyWith({
+    int? id,
+    int? moduleId,
+    String? kind,
+    String? key,
+    String? title,
+    String? summary,
+    int? ordinal,
+    String? markdown,
+  }) => ContentMethodDocumentRow(
+    id: id ?? this.id,
+    moduleId: moduleId ?? this.moduleId,
+    kind: kind ?? this.kind,
+    key: key ?? this.key,
+    title: title ?? this.title,
+    summary: summary ?? this.summary,
+    ordinal: ordinal ?? this.ordinal,
+    markdown: markdown ?? this.markdown,
+  );
+  ContentMethodDocumentRow copyWithCompanion(MethodDocumentCompanion data) {
+    return ContentMethodDocumentRow(
+      id: data.id.present ? data.id.value : this.id,
+      moduleId: data.moduleId.present ? data.moduleId.value : this.moduleId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      key: data.key.present ? data.key.value : this.key,
+      title: data.title.present ? data.title.value : this.title,
+      summary: data.summary.present ? data.summary.value : this.summary,
+      ordinal: data.ordinal.present ? data.ordinal.value : this.ordinal,
+      markdown: data.markdown.present ? data.markdown.value : this.markdown,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContentMethodDocumentRow(')
+          ..write('id: $id, ')
+          ..write('moduleId: $moduleId, ')
+          ..write('kind: $kind, ')
+          ..write('key: $key, ')
+          ..write('title: $title, ')
+          ..write('summary: $summary, ')
+          ..write('ordinal: $ordinal, ')
+          ..write('markdown: $markdown')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, moduleId, kind, key, title, summary, ordinal, markdown);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ContentMethodDocumentRow &&
+          other.id == this.id &&
+          other.moduleId == this.moduleId &&
+          other.kind == this.kind &&
+          other.key == this.key &&
+          other.title == this.title &&
+          other.summary == this.summary &&
+          other.ordinal == this.ordinal &&
+          other.markdown == this.markdown);
+}
+
+class MethodDocumentCompanion
+    extends UpdateCompanion<ContentMethodDocumentRow> {
+  final Value<int> id;
+  final Value<int> moduleId;
+  final Value<String> kind;
+  final Value<String> key;
+  final Value<String> title;
+  final Value<String> summary;
+  final Value<int> ordinal;
+  final Value<String> markdown;
+  const MethodDocumentCompanion({
+    this.id = const Value.absent(),
+    this.moduleId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.key = const Value.absent(),
+    this.title = const Value.absent(),
+    this.summary = const Value.absent(),
+    this.ordinal = const Value.absent(),
+    this.markdown = const Value.absent(),
+  });
+  MethodDocumentCompanion.insert({
+    this.id = const Value.absent(),
+    required int moduleId,
+    required String kind,
+    required String key,
+    required String title,
+    required String summary,
+    required int ordinal,
+    required String markdown,
+  }) : moduleId = Value(moduleId),
+       kind = Value(kind),
+       key = Value(key),
+       title = Value(title),
+       summary = Value(summary),
+       ordinal = Value(ordinal),
+       markdown = Value(markdown);
+  static Insertable<ContentMethodDocumentRow> custom({
+    Expression<int>? id,
+    Expression<int>? moduleId,
+    Expression<String>? kind,
+    Expression<String>? key,
+    Expression<String>? title,
+    Expression<String>? summary,
+    Expression<int>? ordinal,
+    Expression<String>? markdown,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (moduleId != null) 'module_id': moduleId,
+      if (kind != null) 'kind': kind,
+      if (key != null) 'key': key,
+      if (title != null) 'title': title,
+      if (summary != null) 'summary': summary,
+      if (ordinal != null) 'ordinal': ordinal,
+      if (markdown != null) 'markdown': markdown,
+    });
+  }
+
+  MethodDocumentCompanion copyWith({
+    Value<int>? id,
+    Value<int>? moduleId,
+    Value<String>? kind,
+    Value<String>? key,
+    Value<String>? title,
+    Value<String>? summary,
+    Value<int>? ordinal,
+    Value<String>? markdown,
+  }) {
+    return MethodDocumentCompanion(
+      id: id ?? this.id,
+      moduleId: moduleId ?? this.moduleId,
+      kind: kind ?? this.kind,
+      key: key ?? this.key,
+      title: title ?? this.title,
+      summary: summary ?? this.summary,
+      ordinal: ordinal ?? this.ordinal,
+      markdown: markdown ?? this.markdown,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (moduleId.present) {
+      map['module_id'] = Variable<int>(moduleId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (summary.present) {
+      map['summary'] = Variable<String>(summary.value);
+    }
+    if (ordinal.present) {
+      map['ordinal'] = Variable<int>(ordinal.value);
+    }
+    if (markdown.present) {
+      map['markdown'] = Variable<String>(markdown.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MethodDocumentCompanion(')
+          ..write('id: $id, ')
+          ..write('moduleId: $moduleId, ')
+          ..write('kind: $kind, ')
+          ..write('key: $key, ')
+          ..write('title: $title, ')
+          ..write('summary: $summary, ')
+          ..write('ordinal: $ordinal, ')
+          ..write('markdown: $markdown')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DecisionWizardTable extends DecisionWizard
+    with TableInfo<$DecisionWizardTable, ContentDecisionWizardRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DecisionWizardTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _moduleIdMeta = const VerificationMeta(
+    'moduleId',
+  );
+  @override
+  late final GeneratedColumn<int> moduleId = GeneratedColumn<int>(
+    'module_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES method_module (id)',
+    ),
+  );
+  static const VerificationMeta _promptMeta = const VerificationMeta('prompt');
+  @override
+  late final GeneratedColumn<String> prompt = GeneratedColumn<String>(
+    'prompt',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, moduleId, prompt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'decision_wizard';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ContentDecisionWizardRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('module_id')) {
+      context.handle(
+        _moduleIdMeta,
+        moduleId.isAcceptableOrUnknown(data['module_id']!, _moduleIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_moduleIdMeta);
+    }
+    if (data.containsKey('prompt')) {
+      context.handle(
+        _promptMeta,
+        prompt.isAcceptableOrUnknown(data['prompt']!, _promptMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_promptMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ContentDecisionWizardRow map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ContentDecisionWizardRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      moduleId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}module_id'],
+      )!,
+      prompt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}prompt'],
+      )!,
+    );
+  }
+
+  @override
+  $DecisionWizardTable createAlias(String alias) {
+    return $DecisionWizardTable(attachedDatabase, alias);
+  }
+}
+
+class ContentDecisionWizardRow extends DataClass
+    implements Insertable<ContentDecisionWizardRow> {
+  final int id;
+  final int moduleId;
+  final String prompt;
+  const ContentDecisionWizardRow({
+    required this.id,
+    required this.moduleId,
+    required this.prompt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['module_id'] = Variable<int>(moduleId);
+    map['prompt'] = Variable<String>(prompt);
+    return map;
+  }
+
+  DecisionWizardCompanion toCompanion(bool nullToAbsent) {
+    return DecisionWizardCompanion(
+      id: Value(id),
+      moduleId: Value(moduleId),
+      prompt: Value(prompt),
+    );
+  }
+
+  factory ContentDecisionWizardRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ContentDecisionWizardRow(
+      id: serializer.fromJson<int>(json['id']),
+      moduleId: serializer.fromJson<int>(json['moduleId']),
+      prompt: serializer.fromJson<String>(json['prompt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'moduleId': serializer.toJson<int>(moduleId),
+      'prompt': serializer.toJson<String>(prompt),
+    };
+  }
+
+  ContentDecisionWizardRow copyWith({int? id, int? moduleId, String? prompt}) =>
+      ContentDecisionWizardRow(
+        id: id ?? this.id,
+        moduleId: moduleId ?? this.moduleId,
+        prompt: prompt ?? this.prompt,
+      );
+  ContentDecisionWizardRow copyWithCompanion(DecisionWizardCompanion data) {
+    return ContentDecisionWizardRow(
+      id: data.id.present ? data.id.value : this.id,
+      moduleId: data.moduleId.present ? data.moduleId.value : this.moduleId,
+      prompt: data.prompt.present ? data.prompt.value : this.prompt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContentDecisionWizardRow(')
+          ..write('id: $id, ')
+          ..write('moduleId: $moduleId, ')
+          ..write('prompt: $prompt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, moduleId, prompt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ContentDecisionWizardRow &&
+          other.id == this.id &&
+          other.moduleId == this.moduleId &&
+          other.prompt == this.prompt);
+}
+
+class DecisionWizardCompanion
+    extends UpdateCompanion<ContentDecisionWizardRow> {
+  final Value<int> id;
+  final Value<int> moduleId;
+  final Value<String> prompt;
+  const DecisionWizardCompanion({
+    this.id = const Value.absent(),
+    this.moduleId = const Value.absent(),
+    this.prompt = const Value.absent(),
+  });
+  DecisionWizardCompanion.insert({
+    this.id = const Value.absent(),
+    required int moduleId,
+    required String prompt,
+  }) : moduleId = Value(moduleId),
+       prompt = Value(prompt);
+  static Insertable<ContentDecisionWizardRow> custom({
+    Expression<int>? id,
+    Expression<int>? moduleId,
+    Expression<String>? prompt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (moduleId != null) 'module_id': moduleId,
+      if (prompt != null) 'prompt': prompt,
+    });
+  }
+
+  DecisionWizardCompanion copyWith({
+    Value<int>? id,
+    Value<int>? moduleId,
+    Value<String>? prompt,
+  }) {
+    return DecisionWizardCompanion(
+      id: id ?? this.id,
+      moduleId: moduleId ?? this.moduleId,
+      prompt: prompt ?? this.prompt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (moduleId.present) {
+      map['module_id'] = Variable<int>(moduleId.value);
+    }
+    if (prompt.present) {
+      map['prompt'] = Variable<String>(prompt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DecisionWizardCompanion(')
+          ..write('id: $id, ')
+          ..write('moduleId: $moduleId, ')
+          ..write('prompt: $prompt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $WizardOptionTable extends WizardOption
+    with TableInfo<$WizardOptionTable, ContentWizardOptionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $WizardOptionTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _wizardIdMeta = const VerificationMeta(
+    'wizardId',
+  );
+  @override
+  late final GeneratedColumn<int> wizardId = GeneratedColumn<int>(
+    'wizard_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES decision_wizard (id)',
+    ),
+  );
+  static const VerificationMeta _ordinalMeta = const VerificationMeta(
+    'ordinal',
+  );
+  @override
+  late final GeneratedColumn<int> ordinal = GeneratedColumn<int>(
+    'ordinal',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _resultTitleMeta = const VerificationMeta(
+    'resultTitle',
+  );
+  @override
+  late final GeneratedColumn<String> resultTitle = GeneratedColumn<String>(
+    'result_title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _resultBodyMeta = const VerificationMeta(
+    'resultBody',
+  );
+  @override
+  late final GeneratedColumn<String> resultBody = GeneratedColumn<String>(
+    'result_body',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    wizardId,
+    ordinal,
+    label,
+    resultTitle,
+    resultBody,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'wizard_option';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ContentWizardOptionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('wizard_id')) {
+      context.handle(
+        _wizardIdMeta,
+        wizardId.isAcceptableOrUnknown(data['wizard_id']!, _wizardIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_wizardIdMeta);
+    }
+    if (data.containsKey('ordinal')) {
+      context.handle(
+        _ordinalMeta,
+        ordinal.isAcceptableOrUnknown(data['ordinal']!, _ordinalMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ordinalMeta);
+    }
+    if (data.containsKey('label')) {
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_labelMeta);
+    }
+    if (data.containsKey('result_title')) {
+      context.handle(
+        _resultTitleMeta,
+        resultTitle.isAcceptableOrUnknown(
+          data['result_title']!,
+          _resultTitleMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_resultTitleMeta);
+    }
+    if (data.containsKey('result_body')) {
+      context.handle(
+        _resultBodyMeta,
+        resultBody.isAcceptableOrUnknown(data['result_body']!, _resultBodyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_resultBodyMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ContentWizardOptionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ContentWizardOptionRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      wizardId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}wizard_id'],
+      )!,
+      ordinal: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ordinal'],
+      )!,
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      )!,
+      resultTitle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}result_title'],
+      )!,
+      resultBody: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}result_body'],
+      )!,
+    );
+  }
+
+  @override
+  $WizardOptionTable createAlias(String alias) {
+    return $WizardOptionTable(attachedDatabase, alias);
+  }
+}
+
+class ContentWizardOptionRow extends DataClass
+    implements Insertable<ContentWizardOptionRow> {
+  final int id;
+  final int wizardId;
+  final int ordinal;
+  final String label;
+  final String resultTitle;
+  final String resultBody;
+  const ContentWizardOptionRow({
+    required this.id,
+    required this.wizardId,
+    required this.ordinal,
+    required this.label,
+    required this.resultTitle,
+    required this.resultBody,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['wizard_id'] = Variable<int>(wizardId);
+    map['ordinal'] = Variable<int>(ordinal);
+    map['label'] = Variable<String>(label);
+    map['result_title'] = Variable<String>(resultTitle);
+    map['result_body'] = Variable<String>(resultBody);
+    return map;
+  }
+
+  WizardOptionCompanion toCompanion(bool nullToAbsent) {
+    return WizardOptionCompanion(
+      id: Value(id),
+      wizardId: Value(wizardId),
+      ordinal: Value(ordinal),
+      label: Value(label),
+      resultTitle: Value(resultTitle),
+      resultBody: Value(resultBody),
+    );
+  }
+
+  factory ContentWizardOptionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ContentWizardOptionRow(
+      id: serializer.fromJson<int>(json['id']),
+      wizardId: serializer.fromJson<int>(json['wizardId']),
+      ordinal: serializer.fromJson<int>(json['ordinal']),
+      label: serializer.fromJson<String>(json['label']),
+      resultTitle: serializer.fromJson<String>(json['resultTitle']),
+      resultBody: serializer.fromJson<String>(json['resultBody']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'wizardId': serializer.toJson<int>(wizardId),
+      'ordinal': serializer.toJson<int>(ordinal),
+      'label': serializer.toJson<String>(label),
+      'resultTitle': serializer.toJson<String>(resultTitle),
+      'resultBody': serializer.toJson<String>(resultBody),
+    };
+  }
+
+  ContentWizardOptionRow copyWith({
+    int? id,
+    int? wizardId,
+    int? ordinal,
+    String? label,
+    String? resultTitle,
+    String? resultBody,
+  }) => ContentWizardOptionRow(
+    id: id ?? this.id,
+    wizardId: wizardId ?? this.wizardId,
+    ordinal: ordinal ?? this.ordinal,
+    label: label ?? this.label,
+    resultTitle: resultTitle ?? this.resultTitle,
+    resultBody: resultBody ?? this.resultBody,
+  );
+  ContentWizardOptionRow copyWithCompanion(WizardOptionCompanion data) {
+    return ContentWizardOptionRow(
+      id: data.id.present ? data.id.value : this.id,
+      wizardId: data.wizardId.present ? data.wizardId.value : this.wizardId,
+      ordinal: data.ordinal.present ? data.ordinal.value : this.ordinal,
+      label: data.label.present ? data.label.value : this.label,
+      resultTitle: data.resultTitle.present
+          ? data.resultTitle.value
+          : this.resultTitle,
+      resultBody: data.resultBody.present
+          ? data.resultBody.value
+          : this.resultBody,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContentWizardOptionRow(')
+          ..write('id: $id, ')
+          ..write('wizardId: $wizardId, ')
+          ..write('ordinal: $ordinal, ')
+          ..write('label: $label, ')
+          ..write('resultTitle: $resultTitle, ')
+          ..write('resultBody: $resultBody')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, wizardId, ordinal, label, resultTitle, resultBody);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ContentWizardOptionRow &&
+          other.id == this.id &&
+          other.wizardId == this.wizardId &&
+          other.ordinal == this.ordinal &&
+          other.label == this.label &&
+          other.resultTitle == this.resultTitle &&
+          other.resultBody == this.resultBody);
+}
+
+class WizardOptionCompanion extends UpdateCompanion<ContentWizardOptionRow> {
+  final Value<int> id;
+  final Value<int> wizardId;
+  final Value<int> ordinal;
+  final Value<String> label;
+  final Value<String> resultTitle;
+  final Value<String> resultBody;
+  const WizardOptionCompanion({
+    this.id = const Value.absent(),
+    this.wizardId = const Value.absent(),
+    this.ordinal = const Value.absent(),
+    this.label = const Value.absent(),
+    this.resultTitle = const Value.absent(),
+    this.resultBody = const Value.absent(),
+  });
+  WizardOptionCompanion.insert({
+    this.id = const Value.absent(),
+    required int wizardId,
+    required int ordinal,
+    required String label,
+    required String resultTitle,
+    required String resultBody,
+  }) : wizardId = Value(wizardId),
+       ordinal = Value(ordinal),
+       label = Value(label),
+       resultTitle = Value(resultTitle),
+       resultBody = Value(resultBody);
+  static Insertable<ContentWizardOptionRow> custom({
+    Expression<int>? id,
+    Expression<int>? wizardId,
+    Expression<int>? ordinal,
+    Expression<String>? label,
+    Expression<String>? resultTitle,
+    Expression<String>? resultBody,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (wizardId != null) 'wizard_id': wizardId,
+      if (ordinal != null) 'ordinal': ordinal,
+      if (label != null) 'label': label,
+      if (resultTitle != null) 'result_title': resultTitle,
+      if (resultBody != null) 'result_body': resultBody,
+    });
+  }
+
+  WizardOptionCompanion copyWith({
+    Value<int>? id,
+    Value<int>? wizardId,
+    Value<int>? ordinal,
+    Value<String>? label,
+    Value<String>? resultTitle,
+    Value<String>? resultBody,
+  }) {
+    return WizardOptionCompanion(
+      id: id ?? this.id,
+      wizardId: wizardId ?? this.wizardId,
+      ordinal: ordinal ?? this.ordinal,
+      label: label ?? this.label,
+      resultTitle: resultTitle ?? this.resultTitle,
+      resultBody: resultBody ?? this.resultBody,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (wizardId.present) {
+      map['wizard_id'] = Variable<int>(wizardId.value);
+    }
+    if (ordinal.present) {
+      map['ordinal'] = Variable<int>(ordinal.value);
+    }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
+    if (resultTitle.present) {
+      map['result_title'] = Variable<String>(resultTitle.value);
+    }
+    if (resultBody.present) {
+      map['result_body'] = Variable<String>(resultBody.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WizardOptionCompanion(')
+          ..write('id: $id, ')
+          ..write('wizardId: $wizardId, ')
+          ..write('ordinal: $ordinal, ')
+          ..write('label: $label, ')
+          ..write('resultTitle: $resultTitle, ')
+          ..write('resultBody: $resultBody')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$ContentDatabase extends GeneratedDatabase {
   _$ContentDatabase(QueryExecutor e) : super(e);
   $ContentDatabaseManager get managers => $ContentDatabaseManager(this);
@@ -4118,6 +5883,10 @@ abstract class _$ContentDatabase extends GeneratedDatabase {
   late final $PartBOptionTable partBOption = $PartBOptionTable(this);
   late final $QuestionTable question = $QuestionTable(this);
   late final $QuestionOptionTable questionOption = $QuestionOptionTable(this);
+  late final $MethodModuleTable methodModule = $MethodModuleTable(this);
+  late final $MethodDocumentTable methodDocument = $MethodDocumentTable(this);
+  late final $DecisionWizardTable decisionWizard = $DecisionWizardTable(this);
+  late final $WizardOptionTable wizardOption = $WizardOptionTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4132,6 +5901,10 @@ abstract class _$ContentDatabase extends GeneratedDatabase {
     partBOption,
     question,
     questionOption,
+    methodModule,
+    methodDocument,
+    decisionWizard,
+    wizardOption,
   ];
 }
 
@@ -7700,6 +9473,1614 @@ typedef $$QuestionOptionTableProcessedTableManager =
       ContentQuestionOptionRow,
       PrefetchHooks Function({bool questionId})
     >;
+typedef $$MethodModuleTableCreateCompanionBuilder =
+    MethodModuleCompanion Function({
+      Value<int> id,
+      required String key,
+      required String title,
+      required String subtitle,
+      required String tagline,
+      required String author,
+      required String sourceNote,
+      required String sourceList,
+      required String scopeNote,
+      required int displayOrder,
+    });
+typedef $$MethodModuleTableUpdateCompanionBuilder =
+    MethodModuleCompanion Function({
+      Value<int> id,
+      Value<String> key,
+      Value<String> title,
+      Value<String> subtitle,
+      Value<String> tagline,
+      Value<String> author,
+      Value<String> sourceNote,
+      Value<String> sourceList,
+      Value<String> scopeNote,
+      Value<int> displayOrder,
+    });
+
+final class $$MethodModuleTableReferences
+    extends
+        BaseReferences<
+          _$ContentDatabase,
+          $MethodModuleTable,
+          ContentMethodModuleRow
+        > {
+  $$MethodModuleTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<
+    $MethodDocumentTable,
+    List<ContentMethodDocumentRow>
+  >
+  _methodDocumentRefsTable(_$ContentDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.methodDocument,
+        aliasName: 'method_module__id__method_document__module_id',
+      );
+
+  $$MethodDocumentTableProcessedTableManager get methodDocumentRefs {
+    final manager = $$MethodDocumentTableTableManager(
+      $_db,
+      $_db.methodDocument,
+    ).filter((f) => f.moduleId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_methodDocumentRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $DecisionWizardTable,
+    List<ContentDecisionWizardRow>
+  >
+  _decisionWizardRefsTable(_$ContentDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.decisionWizard,
+        aliasName: 'method_module__id__decision_wizard__module_id',
+      );
+
+  $$DecisionWizardTableProcessedTableManager get decisionWizardRefs {
+    final manager = $$DecisionWizardTableTableManager(
+      $_db,
+      $_db.decisionWizard,
+    ).filter((f) => f.moduleId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_decisionWizardRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$MethodModuleTableFilterComposer
+    extends Composer<_$ContentDatabase, $MethodModuleTable> {
+  $$MethodModuleTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get subtitle => $composableBuilder(
+    column: $table.subtitle,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tagline => $composableBuilder(
+    column: $table.tagline,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get author => $composableBuilder(
+    column: $table.author,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceNote => $composableBuilder(
+    column: $table.sourceNote,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceList => $composableBuilder(
+    column: $table.sourceList,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get scopeNote => $composableBuilder(
+    column: $table.scopeNote,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get displayOrder => $composableBuilder(
+    column: $table.displayOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> methodDocumentRefs(
+    Expression<bool> Function($$MethodDocumentTableFilterComposer f) f,
+  ) {
+    final $$MethodDocumentTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.methodDocument,
+      getReferencedColumn: (t) => t.moduleId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MethodDocumentTableFilterComposer(
+            $db: $db,
+            $table: $db.methodDocument,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> decisionWizardRefs(
+    Expression<bool> Function($$DecisionWizardTableFilterComposer f) f,
+  ) {
+    final $$DecisionWizardTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.decisionWizard,
+      getReferencedColumn: (t) => t.moduleId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DecisionWizardTableFilterComposer(
+            $db: $db,
+            $table: $db.decisionWizard,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$MethodModuleTableOrderingComposer
+    extends Composer<_$ContentDatabase, $MethodModuleTable> {
+  $$MethodModuleTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get subtitle => $composableBuilder(
+    column: $table.subtitle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tagline => $composableBuilder(
+    column: $table.tagline,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get author => $composableBuilder(
+    column: $table.author,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceNote => $composableBuilder(
+    column: $table.sourceNote,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceList => $composableBuilder(
+    column: $table.sourceList,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get scopeNote => $composableBuilder(
+    column: $table.scopeNote,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get displayOrder => $composableBuilder(
+    column: $table.displayOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MethodModuleTableAnnotationComposer
+    extends Composer<_$ContentDatabase, $MethodModuleTable> {
+  $$MethodModuleTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get subtitle =>
+      $composableBuilder(column: $table.subtitle, builder: (column) => column);
+
+  GeneratedColumn<String> get tagline =>
+      $composableBuilder(column: $table.tagline, builder: (column) => column);
+
+  GeneratedColumn<String> get author =>
+      $composableBuilder(column: $table.author, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceNote => $composableBuilder(
+    column: $table.sourceNote,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sourceList => $composableBuilder(
+    column: $table.sourceList,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get scopeNote =>
+      $composableBuilder(column: $table.scopeNote, builder: (column) => column);
+
+  GeneratedColumn<int> get displayOrder => $composableBuilder(
+    column: $table.displayOrder,
+    builder: (column) => column,
+  );
+
+  Expression<T> methodDocumentRefs<T extends Object>(
+    Expression<T> Function($$MethodDocumentTableAnnotationComposer a) f,
+  ) {
+    final $$MethodDocumentTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.methodDocument,
+      getReferencedColumn: (t) => t.moduleId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MethodDocumentTableAnnotationComposer(
+            $db: $db,
+            $table: $db.methodDocument,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> decisionWizardRefs<T extends Object>(
+    Expression<T> Function($$DecisionWizardTableAnnotationComposer a) f,
+  ) {
+    final $$DecisionWizardTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.decisionWizard,
+      getReferencedColumn: (t) => t.moduleId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DecisionWizardTableAnnotationComposer(
+            $db: $db,
+            $table: $db.decisionWizard,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$MethodModuleTableTableManager
+    extends
+        RootTableManager<
+          _$ContentDatabase,
+          $MethodModuleTable,
+          ContentMethodModuleRow,
+          $$MethodModuleTableFilterComposer,
+          $$MethodModuleTableOrderingComposer,
+          $$MethodModuleTableAnnotationComposer,
+          $$MethodModuleTableCreateCompanionBuilder,
+          $$MethodModuleTableUpdateCompanionBuilder,
+          (ContentMethodModuleRow, $$MethodModuleTableReferences),
+          ContentMethodModuleRow,
+          PrefetchHooks Function({
+            bool methodDocumentRefs,
+            bool decisionWizardRefs,
+          })
+        > {
+  $$MethodModuleTableTableManager(
+    _$ContentDatabase db,
+    $MethodModuleTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MethodModuleTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MethodModuleTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MethodModuleTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> key = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> subtitle = const Value.absent(),
+                Value<String> tagline = const Value.absent(),
+                Value<String> author = const Value.absent(),
+                Value<String> sourceNote = const Value.absent(),
+                Value<String> sourceList = const Value.absent(),
+                Value<String> scopeNote = const Value.absent(),
+                Value<int> displayOrder = const Value.absent(),
+              }) => MethodModuleCompanion(
+                id: id,
+                key: key,
+                title: title,
+                subtitle: subtitle,
+                tagline: tagline,
+                author: author,
+                sourceNote: sourceNote,
+                sourceList: sourceList,
+                scopeNote: scopeNote,
+                displayOrder: displayOrder,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String key,
+                required String title,
+                required String subtitle,
+                required String tagline,
+                required String author,
+                required String sourceNote,
+                required String sourceList,
+                required String scopeNote,
+                required int displayOrder,
+              }) => MethodModuleCompanion.insert(
+                id: id,
+                key: key,
+                title: title,
+                subtitle: subtitle,
+                tagline: tagline,
+                author: author,
+                sourceNote: sourceNote,
+                sourceList: sourceList,
+                scopeNote: scopeNote,
+                displayOrder: displayOrder,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MethodModuleTable, ContentMethodModuleRow>(
+                    table,
+                  ),
+                  $$MethodModuleTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({methodDocumentRefs = false, decisionWizardRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (methodDocumentRefs) db.methodDocument,
+                    if (decisionWizardRefs) db.decisionWizard,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (methodDocumentRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ContentMethodModuleRow,
+                          $MethodModuleTable,
+                          ContentMethodDocumentRow,
+                          $MethodDocumentTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MethodModuleTableReferences
+                              ._methodDocumentRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MethodModuleTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).methodDocumentRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'module_id',
+                          typedResults: items,
+                        ),
+                      if (decisionWizardRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ContentMethodModuleRow,
+                          $MethodModuleTable,
+                          ContentDecisionWizardRow,
+                          $DecisionWizardTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MethodModuleTableReferences
+                              ._decisionWizardRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MethodModuleTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).decisionWizardRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'module_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$MethodModuleTableProcessedTableManager =
+    ProcessedTableManager<
+      _$ContentDatabase,
+      $MethodModuleTable,
+      ContentMethodModuleRow,
+      $$MethodModuleTableFilterComposer,
+      $$MethodModuleTableOrderingComposer,
+      $$MethodModuleTableAnnotationComposer,
+      $$MethodModuleTableCreateCompanionBuilder,
+      $$MethodModuleTableUpdateCompanionBuilder,
+      (ContentMethodModuleRow, $$MethodModuleTableReferences),
+      ContentMethodModuleRow,
+      PrefetchHooks Function({bool methodDocumentRefs, bool decisionWizardRefs})
+    >;
+typedef $$MethodDocumentTableCreateCompanionBuilder =
+    MethodDocumentCompanion Function({
+      Value<int> id,
+      required int moduleId,
+      required String kind,
+      required String key,
+      required String title,
+      required String summary,
+      required int ordinal,
+      required String markdown,
+    });
+typedef $$MethodDocumentTableUpdateCompanionBuilder =
+    MethodDocumentCompanion Function({
+      Value<int> id,
+      Value<int> moduleId,
+      Value<String> kind,
+      Value<String> key,
+      Value<String> title,
+      Value<String> summary,
+      Value<int> ordinal,
+      Value<String> markdown,
+    });
+
+final class $$MethodDocumentTableReferences
+    extends
+        BaseReferences<
+          _$ContentDatabase,
+          $MethodDocumentTable,
+          ContentMethodDocumentRow
+        > {
+  $$MethodDocumentTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $MethodModuleTable _moduleIdTable(_$ContentDatabase db) => db
+      .methodModule
+      .createAlias('method_document__module_id__method_module__id');
+
+  $$MethodModuleTableProcessedTableManager get moduleId {
+    final $_column = $_itemColumn<int>('module_id')!;
+
+    final manager = $$MethodModuleTableTableManager(
+      $_db,
+      $_db.methodModule,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_moduleIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$MethodDocumentTableFilterComposer
+    extends Composer<_$ContentDatabase, $MethodDocumentTable> {
+  $$MethodDocumentTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get summary => $composableBuilder(
+    column: $table.summary,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get ordinal => $composableBuilder(
+    column: $table.ordinal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get markdown => $composableBuilder(
+    column: $table.markdown,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$MethodModuleTableFilterComposer get moduleId {
+    final $$MethodModuleTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.moduleId,
+      referencedTable: $db.methodModule,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MethodModuleTableFilterComposer(
+            $db: $db,
+            $table: $db.methodModule,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MethodDocumentTableOrderingComposer
+    extends Composer<_$ContentDatabase, $MethodDocumentTable> {
+  $$MethodDocumentTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get summary => $composableBuilder(
+    column: $table.summary,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get ordinal => $composableBuilder(
+    column: $table.ordinal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get markdown => $composableBuilder(
+    column: $table.markdown,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$MethodModuleTableOrderingComposer get moduleId {
+    final $$MethodModuleTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.moduleId,
+      referencedTable: $db.methodModule,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MethodModuleTableOrderingComposer(
+            $db: $db,
+            $table: $db.methodModule,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MethodDocumentTableAnnotationComposer
+    extends Composer<_$ContentDatabase, $MethodDocumentTable> {
+  $$MethodDocumentTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get summary =>
+      $composableBuilder(column: $table.summary, builder: (column) => column);
+
+  GeneratedColumn<int> get ordinal =>
+      $composableBuilder(column: $table.ordinal, builder: (column) => column);
+
+  GeneratedColumn<String> get markdown =>
+      $composableBuilder(column: $table.markdown, builder: (column) => column);
+
+  $$MethodModuleTableAnnotationComposer get moduleId {
+    final $$MethodModuleTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.moduleId,
+      referencedTable: $db.methodModule,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MethodModuleTableAnnotationComposer(
+            $db: $db,
+            $table: $db.methodModule,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MethodDocumentTableTableManager
+    extends
+        RootTableManager<
+          _$ContentDatabase,
+          $MethodDocumentTable,
+          ContentMethodDocumentRow,
+          $$MethodDocumentTableFilterComposer,
+          $$MethodDocumentTableOrderingComposer,
+          $$MethodDocumentTableAnnotationComposer,
+          $$MethodDocumentTableCreateCompanionBuilder,
+          $$MethodDocumentTableUpdateCompanionBuilder,
+          (ContentMethodDocumentRow, $$MethodDocumentTableReferences),
+          ContentMethodDocumentRow,
+          PrefetchHooks Function({bool moduleId})
+        > {
+  $$MethodDocumentTableTableManager(
+    _$ContentDatabase db,
+    $MethodDocumentTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MethodDocumentTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MethodDocumentTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MethodDocumentTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> moduleId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> key = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> summary = const Value.absent(),
+                Value<int> ordinal = const Value.absent(),
+                Value<String> markdown = const Value.absent(),
+              }) => MethodDocumentCompanion(
+                id: id,
+                moduleId: moduleId,
+                kind: kind,
+                key: key,
+                title: title,
+                summary: summary,
+                ordinal: ordinal,
+                markdown: markdown,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int moduleId,
+                required String kind,
+                required String key,
+                required String title,
+                required String summary,
+                required int ordinal,
+                required String markdown,
+              }) => MethodDocumentCompanion.insert(
+                id: id,
+                moduleId: moduleId,
+                kind: kind,
+                key: key,
+                title: title,
+                summary: summary,
+                ordinal: ordinal,
+                markdown: markdown,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MethodDocumentTable, ContentMethodDocumentRow>(
+                    table,
+                  ),
+                  $$MethodDocumentTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({moduleId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (moduleId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.moduleId,
+                        referencedTable: $$MethodDocumentTableReferences
+                            ._moduleIdTable(db),
+                        referencedColumn: $$MethodDocumentTableReferences
+                            ._moduleIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$MethodDocumentTableProcessedTableManager =
+    ProcessedTableManager<
+      _$ContentDatabase,
+      $MethodDocumentTable,
+      ContentMethodDocumentRow,
+      $$MethodDocumentTableFilterComposer,
+      $$MethodDocumentTableOrderingComposer,
+      $$MethodDocumentTableAnnotationComposer,
+      $$MethodDocumentTableCreateCompanionBuilder,
+      $$MethodDocumentTableUpdateCompanionBuilder,
+      (ContentMethodDocumentRow, $$MethodDocumentTableReferences),
+      ContentMethodDocumentRow,
+      PrefetchHooks Function({bool moduleId})
+    >;
+typedef $$DecisionWizardTableCreateCompanionBuilder =
+    DecisionWizardCompanion Function({
+      Value<int> id,
+      required int moduleId,
+      required String prompt,
+    });
+typedef $$DecisionWizardTableUpdateCompanionBuilder =
+    DecisionWizardCompanion Function({
+      Value<int> id,
+      Value<int> moduleId,
+      Value<String> prompt,
+    });
+
+final class $$DecisionWizardTableReferences
+    extends
+        BaseReferences<
+          _$ContentDatabase,
+          $DecisionWizardTable,
+          ContentDecisionWizardRow
+        > {
+  $$DecisionWizardTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $MethodModuleTable _moduleIdTable(_$ContentDatabase db) => db
+      .methodModule
+      .createAlias('decision_wizard__module_id__method_module__id');
+
+  $$MethodModuleTableProcessedTableManager get moduleId {
+    final $_column = $_itemColumn<int>('module_id')!;
+
+    final manager = $$MethodModuleTableTableManager(
+      $_db,
+      $_db.methodModule,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_moduleIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$WizardOptionTable, List<ContentWizardOptionRow>>
+  _wizardOptionRefsTable(_$ContentDatabase db) => MultiTypedResultKey.fromTable(
+    db.wizardOption,
+    aliasName: 'decision_wizard__id__wizard_option__wizard_id',
+  );
+
+  $$WizardOptionTableProcessedTableManager get wizardOptionRefs {
+    final manager = $$WizardOptionTableTableManager(
+      $_db,
+      $_db.wizardOption,
+    ).filter((f) => f.wizardId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_wizardOptionRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$DecisionWizardTableFilterComposer
+    extends Composer<_$ContentDatabase, $DecisionWizardTable> {
+  $$DecisionWizardTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get prompt => $composableBuilder(
+    column: $table.prompt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$MethodModuleTableFilterComposer get moduleId {
+    final $$MethodModuleTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.moduleId,
+      referencedTable: $db.methodModule,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MethodModuleTableFilterComposer(
+            $db: $db,
+            $table: $db.methodModule,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> wizardOptionRefs(
+    Expression<bool> Function($$WizardOptionTableFilterComposer f) f,
+  ) {
+    final $$WizardOptionTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.wizardOption,
+      getReferencedColumn: (t) => t.wizardId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WizardOptionTableFilterComposer(
+            $db: $db,
+            $table: $db.wizardOption,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$DecisionWizardTableOrderingComposer
+    extends Composer<_$ContentDatabase, $DecisionWizardTable> {
+  $$DecisionWizardTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get prompt => $composableBuilder(
+    column: $table.prompt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$MethodModuleTableOrderingComposer get moduleId {
+    final $$MethodModuleTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.moduleId,
+      referencedTable: $db.methodModule,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MethodModuleTableOrderingComposer(
+            $db: $db,
+            $table: $db.methodModule,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DecisionWizardTableAnnotationComposer
+    extends Composer<_$ContentDatabase, $DecisionWizardTable> {
+  $$DecisionWizardTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get prompt =>
+      $composableBuilder(column: $table.prompt, builder: (column) => column);
+
+  $$MethodModuleTableAnnotationComposer get moduleId {
+    final $$MethodModuleTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.moduleId,
+      referencedTable: $db.methodModule,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MethodModuleTableAnnotationComposer(
+            $db: $db,
+            $table: $db.methodModule,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> wizardOptionRefs<T extends Object>(
+    Expression<T> Function($$WizardOptionTableAnnotationComposer a) f,
+  ) {
+    final $$WizardOptionTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.wizardOption,
+      getReferencedColumn: (t) => t.wizardId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WizardOptionTableAnnotationComposer(
+            $db: $db,
+            $table: $db.wizardOption,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$DecisionWizardTableTableManager
+    extends
+        RootTableManager<
+          _$ContentDatabase,
+          $DecisionWizardTable,
+          ContentDecisionWizardRow,
+          $$DecisionWizardTableFilterComposer,
+          $$DecisionWizardTableOrderingComposer,
+          $$DecisionWizardTableAnnotationComposer,
+          $$DecisionWizardTableCreateCompanionBuilder,
+          $$DecisionWizardTableUpdateCompanionBuilder,
+          (ContentDecisionWizardRow, $$DecisionWizardTableReferences),
+          ContentDecisionWizardRow,
+          PrefetchHooks Function({bool moduleId, bool wizardOptionRefs})
+        > {
+  $$DecisionWizardTableTableManager(
+    _$ContentDatabase db,
+    $DecisionWizardTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DecisionWizardTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DecisionWizardTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DecisionWizardTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> moduleId = const Value.absent(),
+                Value<String> prompt = const Value.absent(),
+              }) => DecisionWizardCompanion(
+                id: id,
+                moduleId: moduleId,
+                prompt: prompt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int moduleId,
+                required String prompt,
+              }) => DecisionWizardCompanion.insert(
+                id: id,
+                moduleId: moduleId,
+                prompt: prompt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DecisionWizardTable, ContentDecisionWizardRow>(
+                    table,
+                  ),
+                  $$DecisionWizardTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({moduleId = false, wizardOptionRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (wizardOptionRefs) db.wizardOption,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (moduleId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.moduleId,
+                            referencedTable: $$DecisionWizardTableReferences
+                                ._moduleIdTable(db),
+                            referencedColumn: $$DecisionWizardTableReferences
+                                ._moduleIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (wizardOptionRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ContentDecisionWizardRow,
+                          $DecisionWizardTable,
+                          ContentWizardOptionRow,
+                          $WizardOptionTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$DecisionWizardTableReferences
+                              ._wizardOptionRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$DecisionWizardTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).wizardOptionRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'wizard_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$DecisionWizardTableProcessedTableManager =
+    ProcessedTableManager<
+      _$ContentDatabase,
+      $DecisionWizardTable,
+      ContentDecisionWizardRow,
+      $$DecisionWizardTableFilterComposer,
+      $$DecisionWizardTableOrderingComposer,
+      $$DecisionWizardTableAnnotationComposer,
+      $$DecisionWizardTableCreateCompanionBuilder,
+      $$DecisionWizardTableUpdateCompanionBuilder,
+      (ContentDecisionWizardRow, $$DecisionWizardTableReferences),
+      ContentDecisionWizardRow,
+      PrefetchHooks Function({bool moduleId, bool wizardOptionRefs})
+    >;
+typedef $$WizardOptionTableCreateCompanionBuilder =
+    WizardOptionCompanion Function({
+      Value<int> id,
+      required int wizardId,
+      required int ordinal,
+      required String label,
+      required String resultTitle,
+      required String resultBody,
+    });
+typedef $$WizardOptionTableUpdateCompanionBuilder =
+    WizardOptionCompanion Function({
+      Value<int> id,
+      Value<int> wizardId,
+      Value<int> ordinal,
+      Value<String> label,
+      Value<String> resultTitle,
+      Value<String> resultBody,
+    });
+
+final class $$WizardOptionTableReferences
+    extends
+        BaseReferences<
+          _$ContentDatabase,
+          $WizardOptionTable,
+          ContentWizardOptionRow
+        > {
+  $$WizardOptionTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $DecisionWizardTable _wizardIdTable(_$ContentDatabase db) => db
+      .decisionWizard
+      .createAlias('wizard_option__wizard_id__decision_wizard__id');
+
+  $$DecisionWizardTableProcessedTableManager get wizardId {
+    final $_column = $_itemColumn<int>('wizard_id')!;
+
+    final manager = $$DecisionWizardTableTableManager(
+      $_db,
+      $_db.decisionWizard,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_wizardIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$WizardOptionTableFilterComposer
+    extends Composer<_$ContentDatabase, $WizardOptionTable> {
+  $$WizardOptionTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get ordinal => $composableBuilder(
+    column: $table.ordinal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get resultTitle => $composableBuilder(
+    column: $table.resultTitle,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get resultBody => $composableBuilder(
+    column: $table.resultBody,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$DecisionWizardTableFilterComposer get wizardId {
+    final $$DecisionWizardTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.wizardId,
+      referencedTable: $db.decisionWizard,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DecisionWizardTableFilterComposer(
+            $db: $db,
+            $table: $db.decisionWizard,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$WizardOptionTableOrderingComposer
+    extends Composer<_$ContentDatabase, $WizardOptionTable> {
+  $$WizardOptionTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get ordinal => $composableBuilder(
+    column: $table.ordinal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get resultTitle => $composableBuilder(
+    column: $table.resultTitle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get resultBody => $composableBuilder(
+    column: $table.resultBody,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$DecisionWizardTableOrderingComposer get wizardId {
+    final $$DecisionWizardTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.wizardId,
+      referencedTable: $db.decisionWizard,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DecisionWizardTableOrderingComposer(
+            $db: $db,
+            $table: $db.decisionWizard,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$WizardOptionTableAnnotationComposer
+    extends Composer<_$ContentDatabase, $WizardOptionTable> {
+  $$WizardOptionTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get ordinal =>
+      $composableBuilder(column: $table.ordinal, builder: (column) => column);
+
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
+
+  GeneratedColumn<String> get resultTitle => $composableBuilder(
+    column: $table.resultTitle,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get resultBody => $composableBuilder(
+    column: $table.resultBody,
+    builder: (column) => column,
+  );
+
+  $$DecisionWizardTableAnnotationComposer get wizardId {
+    final $$DecisionWizardTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.wizardId,
+      referencedTable: $db.decisionWizard,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DecisionWizardTableAnnotationComposer(
+            $db: $db,
+            $table: $db.decisionWizard,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$WizardOptionTableTableManager
+    extends
+        RootTableManager<
+          _$ContentDatabase,
+          $WizardOptionTable,
+          ContentWizardOptionRow,
+          $$WizardOptionTableFilterComposer,
+          $$WizardOptionTableOrderingComposer,
+          $$WizardOptionTableAnnotationComposer,
+          $$WizardOptionTableCreateCompanionBuilder,
+          $$WizardOptionTableUpdateCompanionBuilder,
+          (ContentWizardOptionRow, $$WizardOptionTableReferences),
+          ContentWizardOptionRow,
+          PrefetchHooks Function({bool wizardId})
+        > {
+  $$WizardOptionTableTableManager(
+    _$ContentDatabase db,
+    $WizardOptionTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$WizardOptionTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$WizardOptionTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$WizardOptionTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> wizardId = const Value.absent(),
+                Value<int> ordinal = const Value.absent(),
+                Value<String> label = const Value.absent(),
+                Value<String> resultTitle = const Value.absent(),
+                Value<String> resultBody = const Value.absent(),
+              }) => WizardOptionCompanion(
+                id: id,
+                wizardId: wizardId,
+                ordinal: ordinal,
+                label: label,
+                resultTitle: resultTitle,
+                resultBody: resultBody,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int wizardId,
+                required int ordinal,
+                required String label,
+                required String resultTitle,
+                required String resultBody,
+              }) => WizardOptionCompanion.insert(
+                id: id,
+                wizardId: wizardId,
+                ordinal: ordinal,
+                label: label,
+                resultTitle: resultTitle,
+                resultBody: resultBody,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$WizardOptionTable, ContentWizardOptionRow>(
+                    table,
+                  ),
+                  $$WizardOptionTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({wizardId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (wizardId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.wizardId,
+                        referencedTable: $$WizardOptionTableReferences
+                            ._wizardIdTable(db),
+                        referencedColumn: $$WizardOptionTableReferences
+                            ._wizardIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$WizardOptionTableProcessedTableManager =
+    ProcessedTableManager<
+      _$ContentDatabase,
+      $WizardOptionTable,
+      ContentWizardOptionRow,
+      $$WizardOptionTableFilterComposer,
+      $$WizardOptionTableOrderingComposer,
+      $$WizardOptionTableAnnotationComposer,
+      $$WizardOptionTableCreateCompanionBuilder,
+      $$WizardOptionTableUpdateCompanionBuilder,
+      (ContentWizardOptionRow, $$WizardOptionTableReferences),
+      ContentWizardOptionRow,
+      PrefetchHooks Function({bool wizardId})
+    >;
 
 class $ContentDatabaseManager {
   final _$ContentDatabase _db;
@@ -7720,4 +11101,12 @@ class $ContentDatabaseManager {
       $$QuestionTableTableManager(_db, _db.question);
   $$QuestionOptionTableTableManager get questionOption =>
       $$QuestionOptionTableTableManager(_db, _db.questionOption);
+  $$MethodModuleTableTableManager get methodModule =>
+      $$MethodModuleTableTableManager(_db, _db.methodModule);
+  $$MethodDocumentTableTableManager get methodDocument =>
+      $$MethodDocumentTableTableManager(_db, _db.methodDocument);
+  $$DecisionWizardTableTableManager get decisionWizard =>
+      $$DecisionWizardTableTableManager(_db, _db.decisionWizard);
+  $$WizardOptionTableTableManager get wizardOption =>
+      $$WizardOptionTableTableManager(_db, _db.wizardOption);
 }

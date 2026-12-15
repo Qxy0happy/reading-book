@@ -2,13 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../ai/ai_gateway.dart';
-import '../ai/ai_protocol.dart';
+import '../ai/ai_request.dart';
 import '../ai/explanation_parser.dart';
-import '../data/ai/secret_store.dart';
 import '../domain/models.dart';
 import '../domain/repositories.dart';
 import '../shared/ids.dart';
+import '../vocabulary/vocabulary_entry_state.dart';
 import 'text_selection.dart';
 
 enum ExplanationPhase {
@@ -25,28 +24,20 @@ enum ExplanationPhase {
 class ExplanationController extends ChangeNotifier {
   ExplanationController({
     required this.query,
-    required this.aiConfigRepository,
-    required this.gateway,
+    required this.aiRequest,
     required this.contentVersion,
-    this.cacheRepository,
-    this.vocabularyRepository,
+    this.explanationStore,
     this.entry,
-    this.cachedOnly = false,
   });
 
   final TextSelectionInfo query;
-  final AiConfigRepository aiConfigRepository;
-  final AiGateway gateway;
+  final AiRequestRunner aiRequest;
   final String contentVersion;
-  final ExplanationCacheRepository? cacheRepository;
-  final VocabularyRepository? vocabularyRepository;
+  final ExplanationStore? explanationStore;
 
-  /// 由生词本条目打开时传入；缓存缺失/过期时进入 stale，重新生成成功后同步条目。
+  /// 从生词本或正文下划线打开时传入；缓存缺失或版本过旧时进入 stale，
+  /// 不自动请求，重新生成成功后同步条目偏移与内容版本。
   final VocabularyEntry? entry;
-
-  /// 由生词下划线点击打开时为 true：打开时只查缓存，不自动发起请求；
-  /// 命中缓存后仍可手动重新生成。
-  final bool cachedOnly;
 
   ExplanationPhase phase = ExplanationPhase.loading;
   ParsedExplanation? partial;
@@ -64,7 +55,7 @@ class ExplanationController extends ChangeNotifier {
 
   ActiveAiConfig? _active;
   Explanation? _previousExplanation;
-  StreamSubscription<AiStreamEvent>? _subscription;
+  AiRequestHandle? _request;
   final Stopwatch _reasoningStopwatch = Stopwatch();
   String _content = '';
   bool _started = false;
@@ -81,7 +72,7 @@ class ExplanationController extends ChangeNotifier {
   /// 完整缓存或 stale 生词已加入生词本时才允许星标；
   /// stale 时只能移除，不能新增。
   bool get canStar {
-    if (_disposed || isStreaming || starBusy || vocabularyRepository == null) {
+    if (_disposed || isStreaming || starBusy || explanationStore == null) {
       return false;
     }
     if (phase == ExplanationPhase.stale) {
@@ -123,29 +114,36 @@ class ExplanationController extends ChangeNotifier {
     _previousExplanation = null;
     _notify();
 
-    await _refreshStarState();
+    final lookup = await _loadLookup();
     if (_disposed) return;
-
-    final cached = await _findCached();
-    if (_disposed) return;
+    isStarred = lookup?.vocabularyEntry != null;
+    final cached = lookup?.cached;
+    final currentEntry = entry;
+    if (currentEntry != null) {
+      final state =
+          lookup?.state ??
+          classifyVocabularyEntryState(
+            entry: currentEntry,
+            cached: cached,
+            contentVersion: contentVersion,
+          );
+      if (state.isValid) {
+        _applyCached(cached!);
+        _notify();
+        await _probeConfig();
+        return;
+      }
+      // 失效生词：不自动请求，只探测方案以启用「重新生成」。
+      await _probeConfig();
+      if (_disposed) return;
+      _setStale(state.staleLabel!);
+      return;
+    }
     if (cached != null && cached.contentVersion == contentVersion) {
       _applyCached(cached);
       _notify();
       // 只为判断能否重新生成而探测方案，不发起请求，也不影响缓存展示。
       await _probeConfig();
-      return;
-    }
-    if (entry != null) {
-      // 生词本条目：缺失/过期都不自动请求，只探测方案以启用「重新生成」。
-      await _probeConfig();
-      if (_disposed) return;
-      _setStale(cached == null ? '缓存已失效' : '内容已更新');
-      return;
-    }
-    if (cachedOnly) {
-      await _probeConfig();
-      if (_disposed) return;
-      _setStale('缓存已失效');
       return;
     }
 
@@ -196,8 +194,8 @@ class ExplanationController extends ChangeNotifier {
 
   Future<void> toggleStar() async {
     if (!canStar) return;
-    final repository = vocabularyRepository;
-    if (repository == null) return;
+    final store = explanationStore;
+    if (store == null) return;
     final key = _entryKey;
 
     starBusy = true;
@@ -205,14 +203,14 @@ class ExplanationController extends ChangeNotifier {
     try {
       if (isStarred) {
         // stale 生词没有完整释义，仍可按条目键移出生词本。
-        await repository.remove(key);
+        await store.removeVocabulary(key);
         if (_disposed) return;
         isStarred = false;
       } else {
         final explanation = this.explanation;
         if (explanation == null) return;
         final now = DateTime.now().millisecondsSinceEpoch;
-        await repository.save(
+        await store.addVocabulary(
           VocabularyEntry(
             id: newId(),
             passageKey: key.passageKey,
@@ -241,29 +239,37 @@ class ExplanationController extends ChangeNotifier {
     }
   }
 
+  Future<ExplanationLookup?> _loadLookup() async {
+    final store = explanationStore;
+    if (store == null) return null;
+    try {
+      return await store.load(
+        _entryKey,
+        contentVersion: contentVersion,
+        entry: entry,
+      );
+    } catch (error) {
+      debugPrint('读取释义存储失败，按无缓存处理：$error');
+      return null;
+    }
+  }
+
   Future<void> _refreshStarState() async {
-    final repository = vocabularyRepository;
-    if (repository == null) {
+    final store = explanationStore;
+    if (store == null) {
       isStarred = false;
       return;
     }
     try {
-      final existing = await repository.find(_entryKey);
+      final lookup = await store.load(
+        _entryKey,
+        contentVersion: contentVersion,
+        entry: entry,
+      );
       if (_disposed) return;
-      isStarred = existing != null;
+      isStarred = lookup.vocabularyEntry != null;
     } catch (error) {
       debugPrint('读取生词状态失败：$error');
-    }
-  }
-
-  Future<Explanation?> _findCached() async {
-    final repository = cacheRepository;
-    if (repository == null) return null;
-    try {
-      return await repository.find(_entryKey);
-    } catch (error) {
-      debugPrint('读取释义缓存失败，按未命中处理：$error');
-      return null;
     }
   }
 
@@ -289,41 +295,45 @@ class ExplanationController extends ChangeNotifier {
 
   /// 读取并记录当前方案；失败时直接进入 unconfigured/error。
   Future<ActiveAiConfig?> _loadActiveForRequest() async {
-    final ActiveAiConfig? active;
-    try {
-      active = await aiConfigRepository.loadActive();
-    } on SecretStoreException catch (error) {
-      if (_disposed) return null;
-      _setUnconfigured('无法访问系统安全存储：${error.message}');
-      return null;
-    } catch (error) {
-      if (_disposed) return null;
-      _setError('无法读取 API 方案：$error');
-      return null;
-    }
+    final resolution = await aiRequest.resolveConfig();
     if (_disposed) return null;
-    _active = active;
-    hasUsableConfig = active != null;
-    if (active == null) _setUnconfigured();
-    return active;
+    switch (resolution) {
+      case AiConfigReady(:final active):
+        _active = active;
+        hasUsableConfig = true;
+        return active;
+      case AiConfigMissing():
+        _active = null;
+        hasUsableConfig = false;
+        _setUnconfigured();
+        return null;
+      case AiConfigSecureStorageUnavailable():
+        _active = null;
+        hasUsableConfig = false;
+        _setUnconfigured(resolution.failureMessage);
+        return null;
+      case AiConfigLoadFailed():
+        _active = null;
+        hasUsableConfig = false;
+        _setError(resolution.failureMessage!);
+        return null;
+    }
   }
 
   Future<void> _probeConfig() async {
-    try {
-      final active = await aiConfigRepository.loadActive();
-      if (_disposed) return;
-      _active = active;
-      hasUsableConfig = active != null;
-    } on SecretStoreException catch (error) {
-      if (_disposed) return;
-      _active = null;
-      hasUsableConfig = false;
-      debugPrint('读取 API 方案失败：${error.message}');
-    } catch (error) {
-      if (_disposed) return;
-      _active = null;
-      hasUsableConfig = false;
-      debugPrint('读取 API 方案失败：$error');
+    final resolution = await aiRequest.resolveConfig();
+    if (_disposed) return;
+    switch (resolution) {
+      case AiConfigReady(:final active):
+        _active = active;
+        hasUsableConfig = true;
+      case AiConfigMissing():
+        _active = null;
+        hasUsableConfig = false;
+      case AiConfigSecureStorageUnavailable() || AiConfigLoadFailed():
+        _active = null;
+        hasUsableConfig = false;
+        debugPrint('读取 API 方案失败：${resolution.failureMessage}');
     }
     _notify();
   }
@@ -346,27 +356,20 @@ class ExplanationController extends ChangeNotifier {
       ..start();
     _notify();
 
-    try {
-      _subscription = gateway
-          .streamExplanation(
-            baseUrl: active.config.baseUrl,
-            apiKey: active.apiKey,
-            model: active.config.model,
-            thinkingEffort: active.config.thinkingEffort,
-            query: query.selectedText,
-            sentence: query.sentenceText,
-            paragraph: query.paragraphText,
-            sentenceTranslation: query.sentenceTranslation,
-          )
-          .listen(
-            _onEvent,
-            onError: _onStreamError,
-            onDone: _onStreamDone,
-            cancelOnError: true,
-          );
-    } catch (error) {
-      _setError(_messageFor(error));
-    }
+    _request = aiRequest.start(
+      active: active,
+      request: AiExplanationRequest(
+        query: query.selectedText,
+        sentence: query.sentenceText,
+        paragraph: query.paragraphText,
+        sentenceTranslation: query.sentenceTranslation,
+      ),
+      listener: AiRequestListener(
+        onEvent: _onEvent,
+        onError: _onStreamError,
+        onDone: _onStreamDone,
+      ),
+    );
   }
 
   void _onEvent(AiStreamEvent event) {
@@ -446,10 +449,29 @@ class ExplanationController extends ChangeNotifier {
       updatedAt: now,
     );
 
-    final repository = cacheRepository;
-    if (repository != null) {
+    final store = explanationStore;
+    var saved = result;
+    if (store != null) {
+      VocabularyEntry? updatedEntry;
+      final currentEntry = entry;
+      if (currentEntry != null) {
+        final normalized = query.normalizedText.trim();
+        if (normalized.isNotEmpty &&
+            normalized != currentEntry.normalizedText) {
+          debugPrint(
+            '生词重新生成的查询词与条目键不一致，保留原条目键：'
+            '${currentEntry.normalizedText} != $normalized',
+          );
+        }
+        updatedEntry = currentEntry.copyWith(
+          startOffset: query.startOffset,
+          endOffset: query.endOffset,
+          contentVersion: contentVersion,
+          updatedAt: DateTime.now().millisecondsSinceEpoch,
+        );
+      }
       try {
-        await repository.save(result);
+        saved = await store.saveGenerated(result, entry: updatedEntry);
       } catch (error) {
         if (_disposed) return;
         _setError('无法写入释义缓存：$error');
@@ -458,46 +480,21 @@ class ExplanationController extends ChangeNotifier {
     }
     if (_disposed) return;
 
-    final currentEntry = entry;
-    final vocabulary = vocabularyRepository;
-    if (currentEntry != null && vocabulary != null) {
-      final normalized = query.normalizedText.trim();
-      if (normalized.isNotEmpty && normalized != currentEntry.normalizedText) {
-        debugPrint(
-          '生词重新生成的查询词与条目键不一致，保留原条目键：'
-          '${currentEntry.normalizedText} != $normalized',
-        );
-      }
-      try {
-        await vocabulary.save(
-          currentEntry.copyWith(
-            startOffset: query.startOffset,
-            endOffset: query.endOffset,
-            contentVersion: contentVersion,
-            updatedAt: DateTime.now().millisecondsSinceEpoch,
-          ),
-        );
-      } catch (error) {
-        debugPrint('更新生词偏移失败：$error');
-      }
-    }
-    if (_disposed) return;
-
     _previousExplanation = null;
     partial = parsed;
-    explanation = result;
+    explanation = saved;
     phase = ExplanationPhase.completed;
     statusLabel = '实时生成';
     isStreaming = false;
-    _cancelSubscription();
+    _cancelRequest();
     await _refreshStarState();
     if (_disposed) return;
     _notify();
   }
 
-  void _onStreamError(Object error, StackTrace stackTrace) {
+  void _onStreamError(String message) {
     if (_disposed) return;
-    _setError(_messageFor(error));
+    _setError(message);
   }
 
   void _onStreamDone() {
@@ -516,11 +513,6 @@ class ExplanationController extends ChangeNotifier {
         ),
       ),
     );
-  }
-
-  String _messageFor(Object error) {
-    if (error is AiException) return error.userMessage;
-    return '请求失败：$error';
   }
 
   void _setStale(String message) {
@@ -567,22 +559,20 @@ class ExplanationController extends ChangeNotifier {
     errorMessage = message;
     statusLabel = null;
     isStreaming = false;
-    _cancelSubscription();
+    _cancelRequest();
     _notify();
   }
 
-  void _cancelSubscription() {
-    final subscription = _subscription;
-    _subscription = null;
-    if (subscription != null) {
-      unawaited(subscription.cancel());
-    }
+  void _cancelRequest() {
+    final request = _request;
+    _request = null;
+    if (request != null) unawaited(request.cancel());
   }
 
   Future<void> _cancelStream() async {
-    final subscription = _subscription;
-    _subscription = null;
-    await subscription?.cancel();
+    final request = _request;
+    _request = null;
+    if (request != null) await request.cancel();
   }
 
   void _notify() {
@@ -592,7 +582,7 @@ class ExplanationController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    _cancelSubscription();
+    _cancelRequest();
     super.dispose();
   }
 }

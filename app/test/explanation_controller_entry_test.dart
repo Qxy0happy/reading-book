@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:readingbook/ai/ai_gateway.dart';
+import 'package:readingbook/ai/ai_request.dart';
 import 'package:readingbook/domain/models.dart';
 import 'package:readingbook/reader/explanation_controller.dart';
 import 'package:readingbook/reader/text_selection.dart';
@@ -75,19 +75,16 @@ VocabularyEntry _entry({
 void main() {
   late FakeAiConfigRepository configRepository;
   late FakeAiGateway gateway;
-  late FakeExplanationCacheRepository cacheRepository;
-  late FakeVocabularyRepository vocabularyRepository;
+  late FakeExplanationStore store;
 
   setUp(() {
     configRepository = FakeAiConfigRepository(active: _active());
     gateway = FakeAiGateway();
-    cacheRepository = FakeExplanationCacheRepository();
-    vocabularyRepository = FakeVocabularyRepository();
+    store = FakeExplanationStore();
   });
 
   tearDown(() async {
-    await cacheRepository.dispose();
-    await vocabularyRepository.dispose();
+    await store.dispose();
   });
 
   ExplanationController create({
@@ -95,17 +92,18 @@ void main() {
     TextSelectionInfo query = _query,
   }) => ExplanationController(
     query: query,
-    aiConfigRepository: configRepository,
-    gateway: gateway,
+    aiRequest: AiRequestRunner(
+      aiConfigRepository: configRepository,
+      gateway: gateway,
+    ),
     contentVersion: 'v2',
-    cacheRepository: cacheRepository,
-    vocabularyRepository: vocabularyRepository,
+    explanationStore: store,
     entry: entry,
   );
 
   group('生词本 entry 模式', () {
     test('缓存缺失进入 stale 并提示缓存已失效，不自动请求', () async {
-      final controller = create(entry: _entry());
+      final controller = create(entry: _entry(contentVersion: 'v2'));
       await controller.start();
 
       expect(controller.phase, ExplanationPhase.stale);
@@ -117,7 +115,7 @@ void main() {
     });
 
     test('缓存版本不一致进入 stale 并提示内容已更新', () async {
-      await cacheRepository.save(_cached());
+      await store.saveGenerated(_cached());
       final controller = create(entry: _entry());
       await controller.start();
 
@@ -130,7 +128,7 @@ void main() {
     });
 
     test('缓存版本一致直接命中且仍可重新生成', () async {
-      await cacheRepository.save(_cached(contentVersion: 'v2'));
+      await store.saveGenerated(_cached(contentVersion: 'v2'));
       final controller = create(entry: _entry(contentVersion: 'v2'));
       await controller.start();
 
@@ -141,9 +139,22 @@ void main() {
       controller.dispose();
     });
 
+    test('条目版本落后但缓存版本当前仍进入 stale 并提示内容已更新', () async {
+      await store.saveGenerated(_cached(contentVersion: 'v2'));
+      final controller = create(entry: _entry(contentVersion: 'v1'));
+      await controller.start();
+
+      expect(controller.phase, ExplanationPhase.stale);
+      expect(controller.errorMessage, '内容已更新');
+      expect(controller.explanation, isNull);
+      expect(controller.canRegenerate, isTrue);
+      expect(gateway.requests, isEmpty);
+      controller.dispose();
+    });
+
     test('stale 生词显示实心星并可移出生词本', () async {
       final entry = _entry();
-      await vocabularyRepository.save(entry);
+      await store.addVocabulary(entry);
       final controller = create(entry: entry);
       await controller.start();
 
@@ -156,8 +167,8 @@ void main() {
 
       expect(controller.isStarred, isFalse);
       expect(controller.canStar, isFalse);
-      expect(vocabularyRepository.entries, isEmpty);
-      expect(vocabularyRepository.removeCount, 1);
+      expect(store.entries, isEmpty);
+      expect(store.removeCount, 1);
       controller.dispose();
     });
 
@@ -194,9 +205,9 @@ void main() {
     });
 
     test('重新生成成功后写缓存并更新生词偏移与内容版本', () async {
-      await cacheRepository.save(_cached());
+      await store.saveGenerated(_cached());
       final entry = _entry(startOffset: 0, endOffset: 0);
-      await vocabularyRepository.save(entry);
+      await store.addVocabulary(entry);
       final controller = create(entry: entry);
       await controller.start();
       expect(controller.phase, ExplanationPhase.stale);
@@ -213,10 +224,10 @@ void main() {
       await pumpEventQueue();
 
       expect(controller.phase, ExplanationPhase.completed);
-      expect(cacheRepository.entries.single.contentVersion, 'v2');
-      expect(cacheRepository.entries.single.contextMeaning, '新释义。');
+      expect(store.caches.single.contentVersion, 'v2');
+      expect(store.caches.single.contextMeaning, '新释义。');
 
-      final updated = vocabularyRepository.entries.single;
+      final updated = store.entries.single;
       expect(updated.id, 'vocab-1');
       expect(updated.contentVersion, 'v2');
       expect(updated.startOffset, _query.startOffset);

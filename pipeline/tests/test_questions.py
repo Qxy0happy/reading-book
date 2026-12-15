@@ -243,9 +243,9 @@ def test_build_inserts_questions(tmp_path: Path) -> None:
 
     conn = sqlite3.connect(out)
     try:
-        assert conn.execute("PRAGMA user_version").fetchone()[0] == 2
+        assert conn.execute("PRAGMA user_version").fetchone()[0] == 3
         meta = dict(conn.execute("SELECT key, value FROM meta"))
-        assert meta["schema_version"] == "2"
+        assert meta["schema_version"] == "3"
         rows = conn.execute(
             "SELECT number, stem_en, answer_key, explanation_source, explanation "
             "FROM question ORDER BY number"

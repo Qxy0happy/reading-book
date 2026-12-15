@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../bootstrap.dart';
 import '../domain/models.dart';
+import '../methods/learning_route_screen.dart';
 import '../reader/reader_screen.dart';
 import '../settings/settings_screen.dart';
 import '../shared/errors.dart';
@@ -63,6 +64,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
   }
 
+  void _openMethods() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => LearningRouteScreen(dependencies: widget.dependencies),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -70,6 +79,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
       appBar: AppBar(
         title: const Text('阅读本'),
         actions: [
+          TextButton(
+            key: const ValueKey('library-open-methods'),
+            style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+            onPressed: _openMethods,
+            child: const Text('冲刺方法'),
+          ),
           IconButton(
             tooltip: '生词本',
             icon: const Icon(Icons.menu_book_outlined),

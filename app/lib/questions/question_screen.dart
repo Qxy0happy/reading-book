@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../bootstrap.dart';
 import '../domain/models.dart';
+import '../methods/decision_wizard_screen.dart';
 import 'question_chat_screen.dart';
 import 'question_text.dart';
 
@@ -60,11 +61,33 @@ class _QuestionScreenState extends State<QuestionScreen> {
     setState(() => _revealed.add(number));
   }
 
+  void _openReadingMethod() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DecisionWizardScreen(
+          dependencies: widget.dependencies,
+          moduleKey: 'reading',
+          moduleTitle: '阅读',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final content = widget.content;
     return Scaffold(
-      appBar: AppBar(title: const Text('题目')),
+      appBar: AppBar(
+        title: const Text('题目'),
+        actions: [
+          TextButton(
+            key: const ValueKey('question-open-reading-method'),
+            style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+            onPressed: _openReadingMethod,
+            child: const Text('阅读方法'),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [

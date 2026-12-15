@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:readingbook/ai/ai_gateway.dart';
+import 'package:readingbook/ai/ai_request.dart';
 import 'package:readingbook/ai/ai_protocol.dart';
 import 'package:readingbook/domain/models.dart';
 import 'package:readingbook/reader/explanation_controller.dart';
@@ -68,17 +68,18 @@ Explanation _cached({
 void main() {
   late FakeAiConfigRepository configRepository;
   late FakeAiGateway gateway;
-  late FakeExplanationCacheRepository cacheRepository;
+  late FakeExplanationStore store;
   late ExplanationController controller;
 
-  ExplanationController create({bool cachedOnly = false}) {
+  ExplanationController create() {
     controller = ExplanationController(
       query: _query,
-      aiConfigRepository: configRepository,
-      gateway: gateway,
+      aiRequest: AiRequestRunner(
+        aiConfigRepository: configRepository,
+        gateway: gateway,
+      ),
       contentVersion: '2024-v1',
-      cacheRepository: cacheRepository,
-      cachedOnly: cachedOnly,
+      explanationStore: store,
     );
     return controller;
   }
@@ -107,17 +108,17 @@ void main() {
   setUp(() {
     configRepository = FakeAiConfigRepository(active: _active());
     gateway = FakeAiGateway();
-    cacheRepository = FakeExplanationCacheRepository();
+    store = FakeExplanationStore();
   });
 
   tearDown(() async {
-    await cacheRepository.dispose();
+    await store.dispose();
   });
 
   group('缓存命中', () {
     test('版本一致的缓存直接展示且不请求，即使没有可用 Key', () async {
       configRepository.active = null;
-      await cacheRepository.save(_cached());
+      await store.saveGenerated(_cached());
       create();
 
       await controller.start();
@@ -136,7 +137,7 @@ void main() {
     });
 
     test('有可用方案时缓存命中仍允许重新生成', () async {
-      await cacheRepository.save(_cached());
+      await store.saveGenerated(_cached());
       create();
 
       await controller.start();
@@ -148,7 +149,7 @@ void main() {
     });
 
     test('重复 start 只读取缓存一次且不请求', () async {
-      await cacheRepository.save(_cached());
+      await store.saveGenerated(_cached());
       create();
 
       await controller.start();
@@ -161,7 +162,7 @@ void main() {
 
   group('缓存版本', () {
     test('内容版本不一致视为未命中且不展示旧释义', () async {
-      await cacheRepository.save(_cached(contentVersion: '2023-v9'));
+      await store.saveGenerated(_cached(contentVersion: '2023-v9'));
       create();
 
       await controller.start();
@@ -189,8 +190,8 @@ void main() {
       expect(controller.phase, ExplanationPhase.completed);
       expect(controller.statusLabel, '实时生成');
       expect(controller.isStreaming, isFalse);
-      expect(cacheRepository.saveCount, 1);
-      final saved = cacheRepository.entries.single;
+      expect(store.cacheSaveCount, 1);
+      final saved = store.caches.single;
       expect(saved.passageKey, _query.passageKey);
       expect(saved.sentenceKey, _query.sentenceKey);
       expect(saved.normalizedText, _query.normalizedText);
@@ -208,7 +209,7 @@ void main() {
       await complete();
       await complete(content: '不同的内容');
 
-      expect(cacheRepository.saveCount, 1);
+      expect(store.cacheSaveCount, 1);
       expect(controller.explanation?.contextMeaning, contains('解释'));
     });
 
@@ -221,14 +222,14 @@ void main() {
       await pumpEventQueue();
 
       expect(gateway.cancelled, isTrue);
-      expect(cacheRepository.saveCount, 0);
-      expect(cacheRepository.entries, isEmpty);
+      expect(store.cacheSaveCount, 0);
+      expect(store.caches, isEmpty);
     });
   });
 
   group('重新生成', () {
     test('成功后覆盖旧缓存并保留 id 与 createdAt，页脚状态与模型更新', () async {
-      await cacheRepository.save(_cached());
+      await store.saveGenerated(_cached());
       create();
       await controller.start();
       expect(controller.phase, ExplanationPhase.cacheHit);
@@ -246,18 +247,18 @@ void main() {
       expect(controller.phase, ExplanationPhase.completed);
       expect(controller.statusLabel, '实时生成');
       expect(controller.modelName, 'deepseek-reasoner');
-      expect(cacheRepository.entries, hasLength(1));
-      final saved = cacheRepository.entries.single;
+      expect(store.caches, hasLength(1));
+      final saved = store.caches.single;
       expect(saved.id, 'cache-old');
       expect(saved.createdAt, 111);
       expect(saved.contextMeaning, contains('解释'));
       expect(saved.modelName, 'deepseek-reasoner');
       expect(saved.reasoningMs, controller.reasoningDuration!.inMilliseconds);
-      expect(cacheRepository.saveCount, 2);
+      expect(store.cacheSaveCount, 2);
     });
 
     test('失败时保留旧缓存并展示错误，不写半成品', () async {
-      await cacheRepository.save(_cached());
+      await store.saveGenerated(_cached());
       create();
       await controller.start();
 
@@ -271,15 +272,15 @@ void main() {
 
       expect(controller.phase, ExplanationPhase.error);
       expect(controller.errorMessage, '限流或额度不足');
-      expect(cacheRepository.entries, hasLength(1));
-      expect(cacheRepository.entries.single.contextMeaning, '旧释义。');
-      expect(cacheRepository.saveCount, 1);
+      expect(store.caches, hasLength(1));
+      expect(store.caches.single.contextMeaning, '旧释义。');
+      expect(store.cacheSaveCount, 1);
       expect(controller.explanation?.contextMeaning, '旧释义。');
       expect(controller.canRegenerate, isFalse);
     });
 
     test('重新生成中关闭取消请求并保留旧缓存', () async {
-      await cacheRepository.save(_cached());
+      await store.saveGenerated(_cached());
       create();
       await controller.start();
 
@@ -289,28 +290,13 @@ void main() {
       await pumpEventQueue();
 
       expect(gateway.cancelled, isTrue);
-      expect(cacheRepository.entries, hasLength(1));
-      expect(cacheRepository.entries.single.contextMeaning, '旧释义。');
-      expect(cacheRepository.saveCount, 1);
-    });
-
-    test('cachedOnly 打开不请求，缓存命中后可手动重新生成', () async {
-      await cacheRepository.save(_cached());
-      create(cachedOnly: true);
-      await controller.start();
-
-      expect(controller.phase, ExplanationPhase.cacheHit);
-      expect(gateway.requests, isEmpty);
-      expect(controller.canRegenerate, isTrue);
-
-      await controller.regenerate();
-
-      expect(controller.phase, ExplanationPhase.streaming);
-      expect(gateway.requests, hasLength(1));
+      expect(store.caches, hasLength(1));
+      expect(store.caches.single.contextMeaning, '旧释义。');
+      expect(store.cacheSaveCount, 1);
     });
 
     test('重新生成失败后重试直接请求模型，不再读取缓存', () async {
-      await cacheRepository.save(_cached());
+      await store.saveGenerated(_cached());
       create();
       await controller.start();
       expect(controller.phase, ExplanationPhase.cacheHit);
@@ -332,11 +318,11 @@ void main() {
       expect(controller.statusLabel, '实时生成');
       expect(controller.statusLabel, isNot('缓存命中'));
       expect(gateway.requests, hasLength(2));
-      expect(cacheRepository.entries.single.contextMeaning, '旧释义。');
+      expect(store.caches.single.contextMeaning, '旧释义。');
 
       await complete();
       expect(controller.phase, ExplanationPhase.completed);
-      expect(cacheRepository.entries.single.contextMeaning, contains('解释'));
+      expect(store.caches.single.contextMeaning, contains('解释'));
     });
   });
 }

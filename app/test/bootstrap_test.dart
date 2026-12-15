@@ -40,6 +40,10 @@ void main() {
       expect(File('${directory.path}/content.sqlite').existsSync(), isTrue);
       expect(File('${directory.path}/progress.sqlite').existsSync(), isTrue);
       expect(dependencies.contentVersion, isNotEmpty);
+      expect(
+        await dependencies.contentRepository.listMethodModules(),
+        hasLength(5),
+      );
 
       final content = await dependencies.contentRepository.loadPassage(
         '2024-A-T1',

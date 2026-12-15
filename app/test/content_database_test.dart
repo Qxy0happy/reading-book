@@ -51,6 +51,23 @@ void main() {
         expect(question.explanation, isNotNull);
         expect(question.explanation, isNotEmpty);
       }
+
+      final methods = await repository.listMethodModules();
+      expect(methods.map((module) => module.key), [
+        'planning',
+        'vocab',
+        'reading',
+        'cloze',
+        'writing',
+      ]);
+      expect(methods.every((module) => module.author == '王无术'), isTrue);
+      final reading = await repository.loadMethodModule('reading');
+      expect(reading.chapters, hasLength(3));
+      expect(reading.core.markdown, contains('一图流'));
+      expect(reading.core.markdown, isNot(contains('如何使用本技能')));
+      expect(reading.cheatsheet.markdown, isNotEmpty);
+      final wizard = await repository.loadDecisionWizard('reading');
+      expect(wizard.options, hasLength(5));
     } finally {
       await db.close();
       await tempDir.delete(recursive: true);

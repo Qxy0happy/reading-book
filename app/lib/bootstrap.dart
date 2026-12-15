@@ -7,10 +7,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import 'ai/ai_gateway.dart';
+import 'ai/ai_request.dart';
 import 'data/ai/ai_config_repository_impl.dart';
-import 'data/ai/explanation_cache_repository_impl.dart';
+import 'data/ai/explanation_store.dart';
 import 'data/ai/secret_store.dart';
-import 'data/ai/vocabulary_repository_impl.dart';
 import 'data/content/content_database.dart';
 import 'data/content/content_repository_impl.dart';
 import 'data/progress/progress_database.dart';
@@ -26,7 +26,7 @@ import 'update/update_launcher.dart';
 import 'update/update_service.dart';
 
 const _contentAsset = 'assets/content.sqlite';
-const _contentSchemaVersion = 2;
+const _contentSchemaVersion = 3;
 
 class AppDependencies {
   const AppDependencies({
@@ -37,8 +37,7 @@ class AppDependencies {
     required this.dispose,
     this.notice,
     required this.aiConfigRepository,
-    required this.explanationCacheRepository,
-    required this.vocabularyRepository,
+    required this.explanationStore,
     required this.questionChatRepository,
     required this.aiGateway,
     this.updateController,
@@ -50,12 +49,16 @@ class AppDependencies {
   final String contentVersion;
   final String? notice;
   final AiConfigRepository aiConfigRepository;
-  final ExplanationCacheRepository explanationCacheRepository;
-  final VocabularyRepository vocabularyRepository;
+  final ExplanationStore explanationStore;
   final QuestionChatRepository questionChatRepository;
   final AiGateway aiGateway;
   final UpdateController? updateController;
   final Future<void> Function() dispose;
+
+  AiRequestRunner get aiRequestRunner => AiRequestRunner(
+    aiConfigRepository: aiConfigRepository,
+    gateway: aiGateway,
+  );
 }
 
 Future<AppDependencies> bootstrap({
@@ -111,10 +114,7 @@ Future<AppDependencies> bootstrap({
     progressDb,
     FlutterSecureStorageSecretStore(),
   );
-  final explanationCacheRepository = DriftExplanationCacheRepository(
-    progressDb,
-  );
-  final vocabularyRepository = DriftVocabularyRepository(progressDb);
+  final explanationStore = DriftExplanationStore(progressDb);
   final questionChatRepository = DriftQuestionChatRepository(progressDb);
   final aiGateway = AiGateway();
   final updateController = UpdateController(
@@ -136,8 +136,7 @@ Future<AppDependencies> bootstrap({
     contentVersion: contentVersion,
     notice: notice,
     aiConfigRepository: aiConfigRepository,
-    explanationCacheRepository: explanationCacheRepository,
-    vocabularyRepository: vocabularyRepository,
+    explanationStore: explanationStore,
     questionChatRepository: questionChatRepository,
     aiGateway: aiGateway,
     updateController: updateController,

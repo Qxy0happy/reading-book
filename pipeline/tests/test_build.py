@@ -66,9 +66,9 @@ def test_build_content_db_from_fixture(tmp_path: Path) -> None:
 
     conn = sqlite3.connect(out)
     try:
-        assert conn.execute("PRAGMA user_version").fetchone()[0] == 2
+        assert conn.execute("PRAGMA user_version").fetchone()[0] == 3
         meta = dict(conn.execute("SELECT key, value FROM meta"))
-        assert meta["schema_version"] == "2"
+        assert meta["schema_version"] == "3"
         assert meta["content_version"] == "2026-11-24.1"
         assert meta["source_audit"]
         assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
@@ -165,3 +165,90 @@ def test_real_title_registry_covers_manifest() -> None:
         entry["title"].strip() and entry["title"].strip() not in {".", "。"}
         for entry in registry["titles"].values()
     )
+
+
+def test_build_loads_method_modules_and_wizards(tmp_path: Path) -> None:
+    out = tmp_path / "content.sqlite"
+    result = build_content_db(_manifest(tmp_path), out)
+
+    assert result.method_module_count == 5
+    assert result.decision_wizard_count == 5
+    assert result.issues == []
+
+    conn = sqlite3.connect(out)
+    conn.row_factory = sqlite3.Row
+    try:
+        modules = conn.execute(
+            "SELECT key, title, author, source_note, scope_note "
+            "FROM method_module ORDER BY display_order"
+        ).fetchall()
+        assert [row["key"] for row in modules] == [
+            "planning",
+            "vocab",
+            "reading",
+            "cloze",
+            "writing",
+        ]
+        assert all(row["author"] == "王无术" for row in modules)
+        assert all(row["source_note"].startswith("来源：") for row in modules)
+        assert all(row["scope_note"].strip() for row in modules)
+
+        reading = conn.execute(
+            "SELECT id FROM method_module WHERE key = 'reading'"
+        ).fetchone()["id"]
+        docs = conn.execute(
+            "SELECT kind, key, title, markdown FROM method_document "
+            "WHERE module_id = ? ORDER BY kind, ordinal",
+            (reading,),
+        ).fetchall()
+        assert [doc["kind"] for doc in docs].count("core") == 1
+        assert [doc["kind"] for doc in docs].count("chapter") == 3
+        for doc in docs:
+            assert doc["title"].strip()
+            assert doc["markdown"].strip()
+            for marker in (
+                "<!--",
+                "argument-hint",
+                "/tmp/wangwushu",
+                "如何使用本技能",
+                "主题索引",
+            ):
+                assert marker not in doc["markdown"]
+        core = next(doc for doc in docs if doc["kind"] == "core")
+        assert "一图流" in core["markdown"]
+
+        expected_options = {
+            "planning": 4,
+            "vocab": 6,
+            "reading": 5,
+            "cloze": 4,
+            "writing": 6,
+        }
+        for key, count in expected_options.items():
+            actual = conn.execute(
+                "SELECT COUNT(*) FROM wizard_option o "
+                "JOIN decision_wizard w ON w.id = o.wizard_id "
+                "JOIN method_module m ON m.id = w.module_id WHERE m.key = ?",
+                (key,),
+            ).fetchone()[0]
+            assert actual == count, key
+    finally:
+        conn.close()
+
+
+def test_validate_reports_method_scaffolding(tmp_path: Path) -> None:
+    out = tmp_path / "content.sqlite"
+    build_content_db(_manifest(tmp_path), out)
+    conn = sqlite3.connect(out)
+    try:
+        conn.execute(
+            "UPDATE method_document "
+            "SET markdown = markdown || '\n<!-- argument-hint -->' "
+            "WHERE kind = 'core'"
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    issues = validate_content_db(out)
+    assert any("banned marker" in issue for issue in issues)

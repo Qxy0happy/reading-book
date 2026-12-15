@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "generator": {
+    "name": "book-to-skill",
+    "version": "2.1.0"
+  },
+  "generated_on": "2026-12-17",
+  "extraction_mode": "text",
+  "total_sources": 1,
+  "sources": [
+    {
+      "filename": "考研英语《救你命300》背不下来把我杀了吧！我真没招了[王无术].txt",
+      "sha256": "583b0c3b85a61102b07afea9e3cff0c2f4d8b7f75612581d6beda2091ca9d602",
+      "format": "txt",
+      "extraction_method": "plain-text"
+    }
+  ]
+}

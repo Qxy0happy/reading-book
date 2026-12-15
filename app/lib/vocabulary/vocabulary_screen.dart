@@ -2,11 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../bootstrap.dart';
 import '../domain/models.dart';
-import '../reader/explanation_controller.dart';
+import '../domain/repositories.dart';
+import '../methods/method_module_screen.dart';
 import '../reader/reader_screen.dart';
-import '../reader/text_selection.dart';
 import '../reader/widgets/explanation_sheet.dart';
 import '../settings/api_config_screen.dart';
+import 'vocabulary_entry.dart';
 
 enum _VocabularyFilter { learning, mastered, all }
 
@@ -40,9 +41,6 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
 
   String get _contentVersion => widget.dependencies.contentVersion;
 
-  ExplanationKey _entryKey(VocabularyEntry entry) =>
-      ExplanationKey.fromVocabularyEntry(entry);
-
   String _sourceLabel(
     String passageKey,
     Map<String, PassageSummary> summaries,
@@ -51,20 +49,10 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
     return summary == null ? passageKey : '${summary.year} · ${summary.label}';
   }
 
-  String? _staleLabel(VocabularyEntry entry, Explanation? cache) {
-    if (entry.contentVersion != _contentVersion) return '内容已更新';
-    if (cache == null) return '缓存已失效';
-    if (cache.contentVersion != _contentVersion) return '内容已更新';
-    return null;
-  }
-
-  bool _matches(VocabularyEntry entry, Explanation? cache) {
+  bool _matches(VocabularyItem item) {
     final query = _search.trim().toLowerCase();
     if (query.isEmpty) return true;
-    final lemma = cache?.lemma.trim().isNotEmpty == true
-        ? cache!.lemma
-        : entry.selectedText;
-    final fields = [lemma, entry.selectedText, cache?.contextMeaning ?? ''];
+    final fields = [item.lemma, item.entry.selectedText, item.contextMeaning];
     return fields.any((field) => field.toLowerCase().contains(query));
   }
 
@@ -73,8 +61,8 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
     VocabularyStatus status,
   ) async {
     try {
-      await widget.dependencies.vocabularyRepository.setStatus(
-        key: _entryKey(entry),
+      await widget.dependencies.explanationStore.setVocabularyStatus(
+        entry: entry,
         status: status,
       );
     } catch (error) {
@@ -89,7 +77,7 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
-        content: const Text('原文无法定位，请回到正文重新查询'),
+        content: const Text(unlocatableVocabularyEntryMessage),
         action: SnackBarAction(
           label: '打开正文',
           onPressed: () => _openReader(entry.passageKey),
@@ -123,56 +111,23 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
     }
     if (!mounted) return;
 
-    Paragraph? paragraph;
-    for (final candidate in content.paragraphs) {
-      if (candidate.key == entry.paragraphKey) {
-        paragraph = candidate;
-        break;
-      }
-    }
-    final sentences = content.sentencesFor(entry.paragraphKey);
-    final hasSentence = sentences.any(
-      (sentence) => sentence.key == entry.sentenceKey,
-    );
-    if (paragraph == null || !hasSentence) {
-      _showUnlocatable(entry);
-      return;
-    }
-
-    final mapper = ParagraphSelectionMapper.build(
-      passageKey: entry.passageKey,
-      paragraph: paragraph,
-      sentences: sentences,
-    );
-    final direct = mapper.infoForRange(
-      start: entry.startOffset,
-      end: entry.endOffset,
-    );
-    final info = direct != null && direct.sentenceKey == entry.sentenceKey
-        ? direct
-        : mapper.infoForText(
-            entry.selectedText,
-            sentenceKey: entry.sentenceKey,
-          );
-    if (info == null) {
-      _showUnlocatable(entry);
-      return;
-    }
-
-    final controller = ExplanationController(
-      query: info,
-      aiConfigRepository: widget.dependencies.aiConfigRepository,
-      gateway: widget.dependencies.aiGateway,
-      contentVersion: _contentVersion,
-      cacheRepository: widget.dependencies.explanationCacheRepository,
-      vocabularyRepository: widget.dependencies.vocabularyRepository,
+    final opening = prepareVocabularyEntry(
+      content: content,
       entry: entry,
+      contentVersion: _contentVersion,
+      aiRequest: widget.dependencies.aiRequestRunner,
+      explanationStore: widget.dependencies.explanationStore,
     );
-    await showExplanationSheet(
-      context,
-      controller: controller,
-      onOpenApiSettings: _openApiSettings,
-    );
+    switch (opening) {
+      case VocabularyEntryUnlocatable():
+        _showUnlocatable(entry);
+      case VocabularyEntryLocated(:final controller):
+        await showExplanationSheet(
+          context,
+          controller: controller,
+          onOpenApiSettings: _openApiSettings,
+        );
+    }
   }
 
   void _openApiSettings() {
@@ -186,10 +141,32 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
     );
   }
 
+  void _openVocabularyMethod() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => MethodModuleScreen(
+          dependencies: widget.dependencies,
+          moduleKey: 'vocab',
+          moduleTitle: '词汇',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('生词本')),
+      appBar: AppBar(
+        title: const Text('生词本'),
+        actions: [
+          TextButton(
+            key: const ValueKey('vocabulary-open-vocab-method'),
+            style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+            onPressed: _openVocabularyMethod,
+            child: const Text('背词方法'),
+          ),
+        ],
+      ),
       body: FutureBuilder<List<PassageSummary>>(
         future: _passagesFuture,
         builder: (context, passagesSnapshot) {
@@ -203,35 +180,19 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
           final summaries = {
             for (final passage in passages) passage.key: passage,
           };
-          return StreamBuilder<List<VocabularyEntry>>(
-            stream: widget.dependencies.vocabularyRepository.watchAll(),
-            initialData: const <VocabularyEntry>[],
-            builder: (context, vocabularySnapshot) {
-              if (vocabularySnapshot.hasError) {
+          return StreamBuilder<List<VocabularyItem>>(
+            stream: widget.dependencies.explanationStore.watchVocabularyItems(
+              contentVersion: _contentVersion,
+            ),
+            initialData: const <VocabularyItem>[],
+            builder: (context, itemsSnapshot) {
+              if (itemsSnapshot.hasError) {
                 return _VocabularyMessage(
-                  text: '无法读取生词：${vocabularySnapshot.error}',
+                  text: '无法读取生词：${itemsSnapshot.error}',
                 );
               }
-              final entries =
-                  vocabularySnapshot.data ?? const <VocabularyEntry>[];
-              return StreamBuilder<List<Explanation>>(
-                stream: widget.dependencies.explanationCacheRepository
-                    .watchAll(),
-                initialData: const <Explanation>[],
-                builder: (context, cacheSnapshot) {
-                  if (cacheSnapshot.hasError) {
-                    return _VocabularyMessage(
-                      text: '无法读取释义缓存：${cacheSnapshot.error}',
-                    );
-                  }
-                  final caches = {
-                    for (final cache
-                        in cacheSnapshot.data ?? const <Explanation>[])
-                      ExplanationKey.fromExplanation(cache): cache,
-                  };
-                  return _buildBody(entries, caches, summaries);
-                },
-              );
+              final items = itemsSnapshot.data ?? const <VocabularyItem>[];
+              return _buildBody(items, summaries);
             },
           );
         },
@@ -240,17 +201,19 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
   }
 
   Widget _buildBody(
-    List<VocabularyEntry> entries,
-    Map<ExplanationKey, Explanation> caches,
+    List<VocabularyItem> items,
     Map<String, PassageSummary> summaries,
   ) {
-    final presentKeys = <String>{for (final entry in entries) entry.passageKey};
+    final presentKeys = <String>{
+      for (final item in items) item.entry.passageKey,
+    };
     final selectedPassage =
         _passageKey != null && presentKeys.contains(_passageKey)
         ? _passageKey
         : null;
     final visible =
-        entries.where((entry) {
+        items.where((item) {
+          final entry = item.entry;
           if (selectedPassage != null && entry.passageKey != selectedPassage) {
             return false;
           }
@@ -262,10 +225,10 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
             _VocabularyFilter.all => true,
           };
           if (!statusMatches) return false;
-          return _matches(entry, caches[_entryKey(entry)]);
+          return _matches(item);
         }).toList()..sort((a, b) {
-          final byUpdated = b.updatedAt.compareTo(a.updatedAt);
-          return byUpdated != 0 ? byUpdated : a.id.compareTo(b.id);
+          final byUpdated = b.entry.updatedAt.compareTo(a.entry.updatedAt);
+          return byUpdated != 0 ? byUpdated : a.entry.id.compareTo(b.entry.id);
         });
 
     final passageKeys = presentKeys.toList()
@@ -339,31 +302,27 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
         ),
         Expanded(
           child: visible.isEmpty
-              ? _VocabularyMessage(
-                  text: entries.isEmpty ? '还没有生词' : '没有符合条件的生词',
-                )
+              ? _VocabularyMessage(text: items.isEmpty ? '还没有生词' : '没有符合条件的生词')
               : ListView.builder(
                   padding: const EdgeInsets.fromLTRB(12, 4, 12, 32),
                   itemCount: visible.length,
-                  itemBuilder: (context, index) => _VocabularyTile(
-                    entry: visible[index],
-                    cache: caches[_entryKey(visible[index])],
-                    sourceLabel: _sourceLabel(
-                      visible[index].passageKey,
-                      summaries,
-                    ),
-                    staleLabel: _staleLabel(
-                      visible[index],
-                      caches[_entryKey(visible[index])],
-                    ),
-                    onTap: () => _openEntry(visible[index]),
-                    onToggleStatus: () => _setStatus(
-                      visible[index],
-                      visible[index].status == VocabularyStatus.learning
-                          ? VocabularyStatus.mastered
-                          : VocabularyStatus.learning,
-                    ),
-                  ),
+                  itemBuilder: (context, index) {
+                    final item = visible[index];
+                    return _VocabularyTile(
+                      item: item,
+                      sourceLabel: _sourceLabel(
+                        item.entry.passageKey,
+                        summaries,
+                      ),
+                      onTap: () => _openEntry(item.entry),
+                      onToggleStatus: () => _setStatus(
+                        item.entry,
+                        item.entry.status == VocabularyStatus.learning
+                            ? VocabularyStatus.mastered
+                            : VocabularyStatus.learning,
+                      ),
+                    );
+                  },
                 ),
         ),
       ],
@@ -386,35 +345,29 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
 
 class _VocabularyTile extends StatelessWidget {
   const _VocabularyTile({
-    required this.entry,
-    required this.cache,
+    required this.item,
     required this.sourceLabel,
-    required this.staleLabel,
     required this.onTap,
     required this.onToggleStatus,
   });
 
-  final VocabularyEntry entry;
-  final Explanation? cache;
+  final VocabularyItem item;
   final String sourceLabel;
-  final String? staleLabel;
   final VoidCallback onTap;
   final VoidCallback onToggleStatus;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final lemma = cache?.lemma.trim().isNotEmpty == true
-        ? cache!.lemma
-        : entry.selectedText;
-    final summary = cache?.contextMeaning.trim() ?? '';
+    final entry = item.entry;
+    final summary = item.contextMeaning;
     final isLearning = entry.status == VocabularyStatus.learning;
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         key: ValueKey('vocabulary-item-${entry.id}'),
         title: Text(
-          lemma,
+          item.lemma,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: theme.textTheme.titleMedium?.copyWith(
@@ -452,9 +405,9 @@ class _VocabularyTile extends StatelessWidget {
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
-                if (staleLabel != null)
+                if (item.staleLabel != null)
                   Text(
-                    staleLabel!,
+                    item.staleLabel!,
                     key: ValueKey('vocabulary-stale-${entry.id}'),
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: theme.colorScheme.error,

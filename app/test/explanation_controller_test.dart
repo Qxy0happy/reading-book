@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:readingbook/ai/ai_gateway.dart';
+import 'package:readingbook/ai/ai_request.dart';
 import 'package:readingbook/ai/ai_protocol.dart';
 import 'package:readingbook/data/ai/secret_store.dart';
 import 'package:readingbook/domain/models.dart';
@@ -53,8 +53,10 @@ void main() {
   ExplanationController create() {
     controller = ExplanationController(
       query: _query,
-      aiConfigRepository: repository,
-      gateway: gateway,
+      aiRequest: AiRequestRunner(
+        aiConfigRepository: repository,
+        gateway: gateway,
+      ),
       contentVersion: '2024-v1',
     );
     return controller;

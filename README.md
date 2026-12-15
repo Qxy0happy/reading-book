@@ -5,7 +5,7 @@
 
 把考研英语一历年真题的阅读文章与资料译文整理成可离线阅读的 Flutter 应用（Android + Linux）。
 
-当前仓库包含 **2004–2025 年 Part A 共 88 篇的真实英文正文、中文篇目标题、资料译文，以及每篇 5 道选择题、答案与资料解析**；Part B/C 仍在实施中。
+当前仓库包含 **2004–2025 年 Part A 共 88 篇的真实英文正文、中文篇目标题、资料译文，以及每篇 5 道选择题、答案与资料解析**；Part B/C 仍在实施中。应用内另有「冲刺方法」栏目，收录王无术考研英语五个主题的方法笔记与决策向导。
 
 <img src="docs/screenshots/library.png" alt="Android 目录页：2004–2025 年 Part A" width="360">
 
@@ -14,6 +14,7 @@
 ## 内容与版权
 
 - `app/assets/content.sqlite` 包含 2004–2025 年 Part A 共 88 篇的中文篇目标题、英文正文、段落译文、句译文，以及 440 道题目、答案与资料解析。
+- `app/assets/content.sqlite` 同时包含「冲刺方法」栏目五个模块的方法正文、速查/术语/技法与决策向导；来源为 `.agents/skills/wangwushu-kaoyan-*`，应用内保留作者与视频来源说明。
 - 英文原文来自 Financial Times，中文译文来自黄皮书；版权归原权利人所有。仓库仅为个人学习与研究用途收录，不构成再分发许可。
 - **代码**采用 MIT；**内容**不适用 MIT，详见 [COPYRIGHT.md](COPYRIGHT.md)。
 - 权利人如希望移除内容，请通过 GitHub Issue 联系维护者。
@@ -77,6 +78,7 @@ uv run readingbook-validate
 - `config/passage-titles.yaml` 是 88 篇的篇目标题注册表，记录每条标题的来源（解析区标题、来源行括号或按正文生成）。
 - 流水线已实现 2004–2023 精讲册与 2024–2025 精编版的 Part A 正文抽取；Part B/C 仍在实施中。
 - 题目与解析在构建期解析：题目/答案 2004–2023 取「真题及答案速查」，2024–2025 取黄皮书精编版；解析优先逐题细解，缺失回退黄皮书。内容库 schema v2 新增 `question` 与 `question_option`，每篇 5 题、每题 4 个选项；缺题篇目不显示入口。
+- 方法内容在构建期从 `.agents/skills/wangwushu-kaoyan-*` 写入 `config/methods.yaml` 声明的 `method_module`、`method_document`、`decision_wizard`、`wizard_option`（schema v3）；构建时剥离 agent 专用脚手架，保留正文、范围与限制、作者与视频来源。
 
 ## 发布
 
@@ -109,11 +111,20 @@ API 方案可保存多套并随时切换（Base URL、API Key、模型、思考�
 
 查看答案后可针对该题发起「问 AI」多轮对话。提示词固定为「篇目原文（段落编号）→ 当前题目/选项/答案 → 资料解析 → 回答要求」，原文放在最前以复用前缀缓存；回答使用纯文本。对话按题保存在本地进度库，重进可继续，也可在聊天页清空。讲题对话与语境释义共用同一套 API 方案与 Key；发送时会带上该篇原文、当前题目、答案与资料解析。
 
+## 冲刺方法（王无术视频笔记）
+
+目录页右上角「冲刺方法」进入「学习路线」：上半按「你现在卡在哪」分流，下半按备考顺序（规划 → 词汇 → 阅读 → 完形 → 写作）列出五个方法模块；完形与写作当前只有方法，没有真题练习内容。
+
+每个方法模块包含作者王无术与来源视频说明、核心框架、章节、速查/术语/技法，以及一个单屏「决策向导」：选择最接近当前情况的一项，立即给出下一步建议；不判分、不保存结果。阅读页右上角「更多」菜单收纳「阅读方法」与「设置」；题目页「阅读方法」直达阅读决策向导；生词本「背词方法」打开词汇模块。
+
+方法正文在构建期从 `.agents/skills/wangwushu-kaoyan-*` 读取，剥离 agent 专用说明后写入 `content.sqlite` schema v3；决策向导定义在 `pipeline/config/methods.yaml`。
+
 ## 技术栈
 
 - Flutter 3.50.1 / Dart 3.14
-- drift + sqlite3 + path_provider（内容库 v2、进度库 v3）
+- drift + sqlite3 + path_provider（内容库 v3、进度库 v3）
 - package_info_plus + crypto + url_launcher（Android 应用更新）
+- flutter_markdown_plus（方法正文 Markdown 渲染）
 - Python 3.14 + uv + PyYAML
 - Source Serif 4 + Noto Serif SC（SIL Open Font License 1.1）
 

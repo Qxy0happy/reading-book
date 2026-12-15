@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../bootstrap.dart';
 import '../domain/models.dart';
+import '../methods/method_module_screen.dart';
 import '../questions/question_screen.dart';
 import 'explanation_controller.dart';
 import 'reader_controller.dart';
@@ -12,6 +13,9 @@ import 'widgets/explanation_sheet.dart';
 import 'widgets/passage_reader.dart';
 import '../settings/api_config_screen.dart';
 import '../settings/settings_screen.dart';
+import '../vocabulary/vocabulary_entry.dart';
+
+enum _ReaderMenuAction { readingMethod, settings }
 
 class ReaderScreen extends StatefulWidget {
   const ReaderScreen({
@@ -46,8 +50,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
       _controller,
       widget.dependencies.settingsController,
     ]);
-    _vocabularySubscription = widget.dependencies.vocabularyRepository
-        .watchAll()
+    _vocabularySubscription = widget.dependencies.explanationStore
+        .watchVocabulary()
         .listen((entries) {
           if (!mounted) return;
           setState(() => _vocabularyEntries = entries);
@@ -65,11 +69,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
   void _openExplanation(TextSelectionInfo info) {
     final controller = ExplanationController(
       query: info,
-      aiConfigRepository: widget.dependencies.aiConfigRepository,
-      gateway: widget.dependencies.aiGateway,
+      aiRequest: widget.dependencies.aiRequestRunner,
       contentVersion: widget.dependencies.contentVersion,
-      cacheRepository: widget.dependencies.explanationCacheRepository,
-      vocabularyRepository: widget.dependencies.vocabularyRepository,
+      explanationStore: widget.dependencies.explanationStore,
     );
     unawaited(
       showExplanationSheet(
@@ -81,28 +83,29 @@ class _ReaderScreenState extends State<ReaderScreen> {
   }
 
   void _openVocabulary(VocabularyEntry entry) {
-    final info = _controller.selectionInfoForEntry(entry);
-    if (info == null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('原文无法定位，请回到正文重新查询')));
-      return;
-    }
-    final controller = ExplanationController(
-      query: info,
-      aiConfigRepository: widget.dependencies.aiConfigRepository,
-      gateway: widget.dependencies.aiGateway,
+    final content = _controller.content;
+    if (content == null) return;
+    final opening = prepareVocabularyEntry(
+      content: content,
+      entry: entry,
       contentVersion: widget.dependencies.contentVersion,
-      cacheRepository: widget.dependencies.explanationCacheRepository,
-      vocabularyRepository: widget.dependencies.vocabularyRepository,
-      cachedOnly: true,
+      aiRequest: widget.dependencies.aiRequestRunner,
+      explanationStore: widget.dependencies.explanationStore,
     );
-    unawaited(
-      showExplanationSheet(
-        context,
-        controller: controller,
-        onOpenApiSettings: _openApiSettings,
-      ),
-    );
+    switch (opening) {
+      case VocabularyEntryUnlocatable():
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text(unlocatableVocabularyEntryMessage)),
+        );
+      case VocabularyEntryLocated(:final controller):
+        unawaited(
+          showExplanationSheet(
+            context,
+            controller: controller,
+            onOpenApiSettings: _openApiSettings,
+          ),
+        );
+    }
   }
 
   void _openApiSettings() {
@@ -121,6 +124,31 @@ class _ReaderScreenState extends State<ReaderScreen> {
       MaterialPageRoute<void>(
         builder: (_) =>
             QuestionScreen(dependencies: widget.dependencies, content: content),
+      ),
+    );
+  }
+
+  void _openReadingMethod() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => MethodModuleScreen(
+          dependencies: widget.dependencies,
+          moduleKey: 'reading',
+          moduleTitle: '阅读',
+        ),
+      ),
+    );
+  }
+
+  void _openSettings() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SettingsScreen(
+          controller: widget.dependencies.settingsController,
+          aiConfigRepository: widget.dependencies.aiConfigRepository,
+          aiGateway: widget.dependencies.aiGateway,
+          updateController: widget.dependencies.updateController,
+        ),
       ),
     );
   }
@@ -172,20 +200,30 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       : _controller.showAllTranslations,
                   child: Text(allExpanded ? '隐藏译文' : '显示译文'),
                 ),
-              IconButton(
-                tooltip: '设置',
-                icon: const Icon(Icons.tune),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => SettingsScreen(
-                      controller: widget.dependencies.settingsController,
-                      aiConfigRepository:
-                          widget.dependencies.aiConfigRepository,
-                      aiGateway: widget.dependencies.aiGateway,
-                      updateController: widget.dependencies.updateController,
-                    ),
+              PopupMenuButton<_ReaderMenuAction>(
+                key: const ValueKey('reader-more-menu'),
+                tooltip: '更多',
+                icon: const Icon(Icons.more_vert),
+                onSelected: (action) {
+                  switch (action) {
+                    case _ReaderMenuAction.readingMethod:
+                      _openReadingMethod();
+                    case _ReaderMenuAction.settings:
+                      _openSettings();
+                  }
+                },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(
+                    key: ValueKey('reader-open-method'),
+                    value: _ReaderMenuAction.readingMethod,
+                    child: Text('阅读方法'),
                   ),
-                ),
+                  PopupMenuItem(
+                    key: ValueKey('reader-open-settings'),
+                    value: _ReaderMenuAction.settings,
+                    child: Text('设置'),
+                  ),
+                ],
               ),
             ],
           ),

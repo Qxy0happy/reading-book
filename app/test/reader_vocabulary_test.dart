@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:readingbook/bootstrap.dart';
 import 'package:readingbook/domain/models.dart';
-import 'package:readingbook/reader/reader_controller.dart';
 import 'package:readingbook/reader/reader_screen.dart';
 import 'package:readingbook/reader/text_selection.dart';
 import 'package:readingbook/reader/widgets/passage_reader.dart';
@@ -229,114 +228,17 @@ void main() {
     });
   });
 
-  group('ReaderController 生词定位', () {
-    late FakeProgressRepository progressRepository;
-    late SettingsController settingsController;
-    late ReaderController controller;
-
-    setUp(() async {
-      progressRepository = FakeProgressRepository();
-      settingsController = SettingsController(progressRepository);
-      await settingsController.load();
-      controller = ReaderController(
-        contentRepository: FakeContentRepository(_sampleContent()),
-        progressRepository: progressRepository,
-        settingsController: settingsController,
-        passageKey: _passageKey,
-      );
-      await controller.load();
-    });
-
-    tearDown(() async {
-      controller.dispose();
-      settingsController.dispose();
-      await progressRepository.dispose();
-    });
-
-    test('优先用条目偏移定位，偏移失效时回退到原文查找', () async {
-      final offsetEntry = VocabularyEntry(
-        id: 'vocab-1',
-        passageKey: _passageKey,
-        sentenceKey: '$_passageKey-P01-S01',
-        paragraphKey: '$_passageKey-P01',
-        selectedText: 'English',
-        normalizedText: 'english',
-        startOffset: 6,
-        endOffset: 13,
-        status: VocabularyStatus.learning,
-        contentVersion: 'test',
-        createdAt: 1,
-        updatedAt: 1,
-      );
-      final offsetInfo = controller.selectionInfoForEntry(offsetEntry);
-      expect(offsetInfo, isNotNull);
-      expect(offsetInfo!.selectedText, 'English');
-      expect(offsetInfo.sentenceKey, '$_passageKey-P01-S01');
-      expect(offsetInfo.startOffset, 6);
-
-      final fallbackEntry = offsetEntry.copyWith(
-        id: 'vocab-2',
-        startOffset: -1,
-        endOffset: 3,
-      );
-      final fallbackInfo = controller.selectionInfoForEntry(fallbackEntry);
-      expect(fallbackInfo, isNotNull);
-      expect(fallbackInfo!.selectedText, 'English');
-      expect(fallbackInfo.startOffset, 6);
-    });
-
-    test('偏移失效时按句键回退，不会取到前一句的同词', () async {
-      final localProgress = FakeProgressRepository();
-      final localSettings = SettingsController(localProgress);
-      await localSettings.load();
-      final local = ReaderController(
-        contentRepository: FakeContentRepository(_twoSentenceContent()),
-        progressRepository: localProgress,
-        settingsController: localSettings,
-        passageKey: _passageKey,
-      );
-      await local.load();
-
-      final entry = VocabularyEntry(
-        id: 'vocab-second-sentence',
-        passageKey: _passageKey,
-        sentenceKey: '$_passageKey-P01-S02',
-        paragraphKey: '$_passageKey-P01',
-        selectedText: 'sentence',
-        normalizedText: 'sentence',
-        startOffset: 0,
-        endOffset: 2,
-        status: VocabularyStatus.learning,
-        contentVersion: 'test',
-        createdAt: 1,
-        updatedAt: 1,
-      );
-
-      final info = local.selectionInfoForEntry(entry);
-      expect(info, isNotNull);
-      expect(info!.sentenceKey, '$_passageKey-P01-S02');
-      expect(info.startOffset, _text.indexOf('sentence', _secondSentenceStart));
-
-      local.dispose();
-      localSettings.dispose();
-      await localProgress.dispose();
-    });
-  });
-
   group('ReaderScreen 生词联动', () {
-    late FakeVocabularyRepository vocabularyRepository;
-    late FakeExplanationCacheRepository cacheRepository;
+    late FakeExplanationStore store;
     late FakeAiGateway gateway;
 
     setUp(() {
-      vocabularyRepository = FakeVocabularyRepository();
-      cacheRepository = FakeExplanationCacheRepository();
+      store = FakeExplanationStore();
       gateway = FakeAiGateway();
     });
 
     tearDown(() async {
-      await vocabularyRepository.dispose();
-      await cacheRepository.dispose();
+      await store.dispose();
     });
 
     Future<void> pumpReader(WidgetTester tester) async {
@@ -351,8 +253,7 @@ void main() {
         settingsController: settingsController,
         contentVersion: 'test',
         aiConfigRepository: FakeAiConfigRepository(),
-        explanationCacheRepository: cacheRepository,
-        vocabularyRepository: vocabularyRepository,
+        explanationStore: store,
         questionChatRepository: FakeQuestionChatRepository(),
         aiGateway: gateway,
         dispose: () async {},
@@ -370,8 +271,8 @@ void main() {
     }
 
     testWidgets('点击下划线打开缓存释义且不发起新请求', (tester) async {
-      await vocabularyRepository.save(_screenEntry());
-      await cacheRepository.save(_screenExplanation());
+      await store.addVocabulary(_screenEntry());
+      await store.saveGenerated(_screenExplanation());
       await pumpReader(tester);
 
       expect(_underlinedSpans(tester), hasLength(1));
@@ -390,13 +291,37 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets('打开缓存缺失的生词显示缓存已失效且可移出生词本', (tester) async {
+      await store.addVocabulary(_screenEntry());
+      await pumpReader(tester);
+
+      await _tapOccurrence(
+        tester,
+        text: 'First English paragraph.',
+        word: 'English',
+      );
+
+      expect(find.byKey(const ValueKey('explanation-sheet')), findsOneWidget);
+      expect(find.text('缓存已失效'), findsOneWidget);
+      final star = find.byKey(const ValueKey('explanation-star'));
+      expect(find.byIcon(Icons.star), findsOneWidget);
+      expect(tester.widget<IconButton>(star).onPressed, isNotNull);
+
+      await tester.tap(star);
+      await tester.pumpAndSettle();
+      expect(store.entries, isEmpty);
+
+      await tester.tap(find.byTooltip('关闭'));
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('注销生词后下划线实时消失', (tester) async {
-      await vocabularyRepository.save(_screenEntry());
-      await cacheRepository.save(_screenExplanation());
+      await store.addVocabulary(_screenEntry());
+      await store.saveGenerated(_screenExplanation());
       await pumpReader(tester);
       expect(_underlinedSpans(tester), hasLength(1));
 
-      await vocabularyRepository.remove(
+      await store.removeVocabulary(
         ExplanationKey(
           passageKey: _passageKey,
           sentenceKey: '$_passageKey-P01-S01',
@@ -409,28 +334,21 @@ void main() {
     });
 
     testWidgets('标记已掌握后正文下划线实时消失，取消后恢复', (tester) async {
-      await vocabularyRepository.save(_screenEntry());
-      await cacheRepository.save(_screenExplanation());
+      final entry = _screenEntry();
+      await store.addVocabulary(entry);
+      await store.saveGenerated(_screenExplanation());
       await pumpReader(tester);
       expect(_underlinedSpans(tester), hasLength(1));
 
-      await vocabularyRepository.setStatus(
-        key: ExplanationKey(
-          passageKey: _passageKey,
-          sentenceKey: '$_passageKey-P01-S01',
-          normalizedText: 'english',
-        ),
+      await store.setVocabularyStatus(
+        entry: entry,
         status: VocabularyStatus.mastered,
       );
       await tester.pumpAndSettle();
       expect(_underlinedSpans(tester), isEmpty);
 
-      await vocabularyRepository.setStatus(
-        key: ExplanationKey(
-          passageKey: _passageKey,
-          sentenceKey: '$_passageKey-P01-S01',
-          normalizedText: 'english',
-        ),
+      await store.setVocabularyStatus(
+        entry: entry,
         status: VocabularyStatus.learning,
       );
       await tester.pumpAndSettle();
@@ -438,14 +356,14 @@ void main() {
     });
 
     testWidgets('已掌握与内容版本不一致的生词不显示下划线', (tester) async {
-      await vocabularyRepository.save(
+      await store.addVocabulary(
         _screenEntry(status: VocabularyStatus.mastered),
       );
       await pumpReader(tester);
       expect(_underlinedSpans(tester), isEmpty);
 
-      vocabularyRepository.entries.clear();
-      await vocabularyRepository.save(_screenEntry(contentVersion: 'old'));
+      store.entries.clear();
+      await store.addVocabulary(_screenEntry(contentVersion: 'old'));
       await tester.pumpAndSettle();
       expect(_underlinedSpans(tester), isEmpty);
     });
@@ -488,57 +406,6 @@ PassageContent _sampleContent() {
           ordinal: 1,
           textEn: 'First English paragraph.',
           textZh: '第一段译文。',
-          examNo: null,
-        ),
-      ],
-    },
-    gaps: [],
-    options: [],
-  );
-}
-
-PassageContent _twoSentenceContent() {
-  return const PassageContent(
-    passage: Passage(
-      key: _passageKey,
-      year: 2024,
-      part: 'A',
-      textNo: 1,
-      titleZh: '测试文章',
-      titleEn: 'A Test Article',
-      sourceNote: 'Test source',
-      wordCount: 8,
-      partBType: null,
-      displayOrder: 1,
-    ),
-    paragraphs: [
-      Paragraph(
-        key: '2024-A-T1-P01',
-        ordinal: 1,
-        label: null,
-        headingEn: null,
-        headingZh: null,
-        speaker: null,
-        textEn: _text,
-        textZh: '第一句。第二句。',
-        translationSource: 'source',
-        translationStatus: 'source',
-      ),
-    ],
-    sentencesByParagraph: {
-      '2024-A-T1-P01': [
-        Sentence(
-          key: '2024-A-T1-P01-S01',
-          ordinal: 1,
-          textEn: _firstSentence,
-          textZh: '第一句。',
-          examNo: null,
-        ),
-        Sentence(
-          key: '2024-A-T1-P01-S02',
-          ordinal: 2,
-          textEn: _secondSentence,
-          textZh: '第二句。',
           examNo: null,
         ),
       ],

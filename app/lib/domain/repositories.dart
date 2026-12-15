@@ -1,3 +1,6 @@
+import 'package:flutter/foundation.dart';
+
+import '../vocabulary/vocabulary_entry_state.dart';
 import 'models.dart';
 
 abstract interface class ContentRepository {
@@ -8,6 +11,12 @@ abstract interface class ContentRepository {
   Future<PassageContent> loadPassage(String passageKey);
 
   Future<String> readContentVersion();
+
+  Future<List<MethodModule>> listMethodModules();
+
+  Future<MethodModuleDetail> loadMethodModule(String moduleKey);
+
+  Future<DecisionWizard> loadDecisionWizard(String moduleKey);
 }
 
 abstract interface class ProgressRepository {
@@ -46,30 +55,68 @@ abstract interface class AiConfigRepository {
   Future<String?> readApiKey(String configId);
 }
 
-abstract interface class ExplanationCacheRepository {
-  Future<Explanation?> find(ExplanationKey key);
+@immutable
+class ExplanationLookup {
+  const ExplanationLookup({
+    required this.cached,
+    required this.vocabularyEntry,
+    required this.state,
+  });
 
-  Stream<List<Explanation>> watchAll();
+  final Explanation? cached;
+  final VocabularyEntry? vocabularyEntry;
+  final VocabularyEntryState? state;
 
-  Future<List<Explanation>> listAll();
-
-  Future<void> save(Explanation explanation);
+  bool get isStarred => vocabularyEntry != null;
 }
 
-abstract interface class VocabularyRepository {
-  Stream<List<VocabularyEntry>> watchAll();
+@immutable
+class VocabularyItem {
+  const VocabularyItem({
+    required this.entry,
+    required this.cached,
+    required this.state,
+  });
 
-  Future<List<VocabularyEntry>> listAll();
+  final VocabularyEntry entry;
+  final Explanation? cached;
+  final VocabularyEntryState state;
 
-  Future<VocabularyEntry?> find(ExplanationKey key);
+  String get lemma {
+    final value = cached?.lemma.trim() ?? '';
+    return value.isEmpty ? entry.selectedText : cached!.lemma;
+  }
 
-  Future<void> save(VocabularyEntry entry);
+  String get contextMeaning => cached?.contextMeaning.trim() ?? '';
 
-  Future<void> remove(ExplanationKey key);
+  String? get staleLabel => state.staleLabel;
+}
 
-  Future<void> setStatus({
-    required ExplanationKey key,
+abstract interface class ExplanationStore {
+  Future<ExplanationLookup> load(
+    ExplanationKey key, {
+    required String contentVersion,
+    VocabularyEntry? entry,
+  });
+
+  Future<Explanation> saveGenerated(
+    Explanation explanation, {
+    VocabularyEntry? entry,
+  });
+
+  Future<void> addVocabulary(VocabularyEntry entry);
+
+  Future<void> removeVocabulary(ExplanationKey key);
+
+  Future<void> setVocabularyStatus({
+    required VocabularyEntry entry,
     required VocabularyStatus status,
+  });
+
+  Stream<List<VocabularyEntry>> watchVocabulary();
+
+  Stream<List<VocabularyItem>> watchVocabularyItems({
+    required String contentVersion,
   });
 }
 
